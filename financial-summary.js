@@ -17,6 +17,7 @@ export function calculateFinancialSummary({
   advanceRepaymentEntries = [],
   investmentAdvanceRepaymentEntries = [],
   previousCardBillAmount,
+  previousCardInvestmentAmount = 0,
   previousCardBillZeroConfirmed,
 }) {
   const nonFixedEntries = periodEntries.filter((entry) => !entry.is_fixed);
@@ -46,19 +47,23 @@ export function calculateFinancialSummary({
   const advanceRepaymentTotal = sumAmounts(advanceRepaymentEntries);
   const netCashOutflowTotal = cashTotal - (advanceRepaymentTotal - investmentRepaymentTotal);
   const totalIncome = salaryAmount + otherIncomeTotal;
+  const livingCardBillAmount = (previousCardBillAmount ?? 0) - previousCardInvestmentAmount;
+  const investmentCashOutflowTotal = cashInvestmentTotal + previousCardInvestmentAmount;
   // A blank previous bill is intentionally treated as NT$0. Users can still
   // enter the actual amount later, but the savings summary never gets blocked
   // behind a separate “confirmed zero” checkbox.
   const previousCardBillReady = true;
-  const savingsAmount = totalIncome - (previousCardBillAmount ?? 0)
+  const savingsAmount = totalIncome - livingCardBillAmount
     - netCashOutflowTotal - cashFixedExpenseTotal;
-  const cashFlowAmount = savingsAmount - cashInvestmentTotal;
+  const cashFlowAmount = savingsAmount - investmentCashOutflowTotal;
 
   return {
     cashTotal,
     creditCardTotal,
     investmentTotal,
     cashInvestmentTotal,
+    investmentCashOutflowTotal,
+    livingCardBillAmount,
     nonFixedExpenseTotal,
     generatedExpenseTotal,
     fixedExpenseTotal,

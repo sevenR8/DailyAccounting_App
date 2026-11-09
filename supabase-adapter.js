@@ -588,12 +588,16 @@ export class SupabaseLedgerAdapter {
 
   async getAccountingPeriod({ ledgerId, startsOn }) {
     const parameters = new URLSearchParams({
-      select: 'ledger_id,starts_on,ends_on,salary_amount,previous_card_bill_amount,previous_card_bill_zero_confirmed,living_expense_limit_amount',
+      select: 'ledger_id,starts_on,ends_on,salary_amount,previous_card_bill_amount,previous_card_investment_amount,previous_card_bill_zero_confirmed,living_expense_limit_amount',
       ledger_id: `eq.${ledgerId}`,
       starts_on: `eq.${startsOn}`,
       limit: '1',
     });
     let response = await this.connection.request(`/rest/v1/accounting_periods?${parameters}`);
+    if (!response.ok) {
+      parameters.set('select', 'ledger_id,starts_on,ends_on,salary_amount,previous_card_bill_amount,previous_card_bill_zero_confirmed,living_expense_limit_amount');
+      response = await this.connection.request(`/rest/v1/accounting_periods?${parameters}`);
+    }
     if (!response.ok) {
       parameters.set('select', 'ledger_id,starts_on,ends_on,salary_amount,previous_card_bill_amount,previous_card_bill_zero_confirmed');
       response = await this.connection.request(`/rest/v1/accounting_periods?${parameters}`);
@@ -605,13 +609,17 @@ export class SupabaseLedgerAdapter {
 
   async getPreviousAccountingPeriod({ ledgerId, startsOn }) {
     const parameters = new URLSearchParams({
-      select: 'ledger_id,starts_on,ends_on,salary_amount,previous_card_bill_amount,previous_card_bill_zero_confirmed,living_expense_limit_amount',
+      select: 'ledger_id,starts_on,ends_on,salary_amount,previous_card_bill_amount,previous_card_investment_amount,previous_card_bill_zero_confirmed,living_expense_limit_amount',
       ledger_id: `eq.${ledgerId}`,
       starts_on: `lt.${startsOn}`,
       order: 'starts_on.desc',
       limit: '1',
     });
     let response = await this.connection.request(`/rest/v1/accounting_periods?${parameters}`);
+    if (!response.ok) {
+      parameters.set('select', 'ledger_id,starts_on,ends_on,salary_amount,previous_card_bill_amount,previous_card_bill_zero_confirmed,living_expense_limit_amount');
+      response = await this.connection.request(`/rest/v1/accounting_periods?${parameters}`);
+    }
     if (!response.ok) {
       parameters.set('select', 'ledger_id,starts_on,ends_on,salary_amount,previous_card_bill_amount,previous_card_bill_zero_confirmed');
       response = await this.connection.request(`/rest/v1/accounting_periods?${parameters}`);
@@ -768,6 +776,7 @@ export class SupabaseLedgerAdapter {
     endsOn,
     salaryAmount,
     previousCardBillAmount,
+    previousCardInvestmentAmount,
     previousCardBillZeroConfirmed,
     livingExpenseLimitAmount,
   }) {
@@ -780,6 +789,9 @@ export class SupabaseLedgerAdapter {
         ends_on: endsOn,
         salary_amount: salaryAmount,
         previous_card_bill_amount: previousCardBillAmount,
+        ...(previousCardInvestmentAmount !== undefined
+          ? { previous_card_investment_amount: previousCardInvestmentAmount }
+          : {}),
         previous_card_bill_zero_confirmed: previousCardBillZeroConfirmed,
         ...(livingExpenseLimitAmount !== undefined
           ? { living_expense_limit_amount: livingExpenseLimitAmount }
@@ -787,6 +799,9 @@ export class SupabaseLedgerAdapter {
       }),
     });
     if (!response.ok) {
+      if (previousCardInvestmentAmount !== undefined) {
+        throw new Error('帳單投資金額尚未啟用，請先執行 supabase-0016-card-bill-investment.sql。');
+      }
       if (livingExpenseLimitAmount !== undefined) {
         throw new Error('生活開銷上限尚未啟用，請先執行 supabase-0013-living-expense-limit.sql。');
       }

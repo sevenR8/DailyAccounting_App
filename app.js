@@ -1,5 +1,5 @@
 import { LedgerModule } from './ledger-module.js?v=44';
-import { calculateDailyLivingBudget, calculateFinancialSummary, livingExpenseSpentTotal } from './financial-summary.js?v=50';
+import { calculateDailyLivingBudget, calculateFinancialSummary, livingExpenseSpentTotal } from './financial-summary.js?v=51';
 import { parseAmountExpression, parseSignedAmountExpression } from './amount-expression.js?v=45';
 import {
   buildExpenseTemplates,
@@ -38,7 +38,7 @@ import {
   startGoogleSignIn,
   SupabaseConnection,
   SupabaseLedgerAdapter,
-} from './supabase-adapter.js?v=86';
+} from './supabase-adapter.js?v=87';
 
 const app = document.querySelector('#app');
 const config = window.DAILY_LEDGER_CONFIG ?? {};
@@ -553,8 +553,9 @@ function renderExpenseAnalysis({
         <div><span>本月總收入</span><strong>NT$ ${formatAmount(savingsBreakdown.totalIncome)}</strong></div>
         <div><span>− 現金開銷</span><strong>NT$ ${formatAmount(savingsBreakdown.cashExpense)}</strong></div>
         <div><span>− 固定開銷（現金）</span><strong>NT$ ${formatAmount(savingsBreakdown.cashFixedExpense)}</strong></div>
-        <div><span>− 本月信用卡應繳</span><strong>NT$ ${formatAmount(savingsBreakdown.previousCardBill)}</strong></div>
+        <div><span>− 信用卡帳單（不含投資）</span><strong>NT$ ${formatAmount(savingsBreakdown.livingCardBill)}</strong></div>
         ${savingsBreakdown.cashInvestment ? `<div><span>投資使現金${savingsBreakdown.cashInvestment > 0 ? '減少' : '增加'}（另列）</span><strong>NT$ ${formatAmount(Math.abs(savingsBreakdown.cashInvestment))}</strong></div>` : ''}
+        ${savingsBreakdown.cardInvestment ? `<div><span>帳單中的投資（另列）</span><strong>NT$ ${formatAmount(savingsBreakdown.cardInvestment)}</strong></div>` : ''}
         <div><span>本期現金淨變動</span><strong>NT$ ${formatAmount(savingsBreakdown.cashFlowAmount)}</strong></div>
       </div>`
     : '';
@@ -718,6 +719,9 @@ async function loadLedgerViewData(ledger, expenseAdapter, selectedStartsOn = nul
       previous_card_bill_amount: isFuturePeriod
         ? (previousStoredPeriod?.previous_card_bill_amount ?? null)
         : null,
+      previous_card_investment_amount: isFuturePeriod
+        ? (previousStoredPeriod?.previous_card_investment_amount ?? 0)
+        : 0,
       previous_card_bill_zero_confirmed: isFuturePeriod
         ? Boolean(previousStoredPeriod?.previous_card_bill_zero_confirmed)
         : false,
@@ -765,6 +769,7 @@ async function loadLedgerViewData(ledger, expenseAdapter, selectedStartsOn = nul
       otherIncomeEntries,
       fixedExpenseRules: effectiveFixedExpenseRules,
       fixedExpenseSchedulingSupported: expenseAdapter.fixedExpenseSchedulingSupported === true,
+      cardInvestmentSupported: Object.hasOwn(currentPeriod, 'previous_card_investment_amount'),
       expenseAdvances,
       expenseAdvancesSupported: expenseAdapter.expenseAdvancesSupported === true,
       currentStartsOn: currentPeriod.starts_on,
@@ -897,6 +902,7 @@ async function renderLedger(
     advanceRepaymentEntries: periodAdvanceRepayments,
     investmentAdvanceRepaymentEntries: investmentAdvanceRepayments,
     previousCardBillAmount: financialOverview.period.previous_card_bill_amount,
+    previousCardInvestmentAmount: financialOverview.period.previous_card_investment_amount ?? 0,
     previousCardBillZeroConfirmed: financialOverview.period.previous_card_bill_zero_confirmed,
   }) : null;
   const cashTotal = calculatedSummary?.cashTotal ?? periodEntries
@@ -920,10 +926,13 @@ async function renderLedger(
       .filter((rule) => rule.payment_method === 'cash')
       .reduce((total, rule) => total + Number(rule.amount || 0), 0)
     - investmentAdvanceRepayments.reduce((total, repayment) => total + Number(repayment.amount || 0), 0);
-  const investmentCashEffect = cashInvestmentTotal > 0
-    ? `現金減少 $${formatAmount(cashInvestmentTotal)}`
-    : cashInvestmentTotal < 0
-      ? `現金增加 $${formatAmount(Math.abs(cashInvestmentTotal))}`
+  const cardInvestmentAmount = financialOverview?.period.previous_card_investment_amount ?? 0;
+  const investmentCashOutflowTotal = calculatedSummary?.investmentCashOutflowTotal
+    ?? cashInvestmentTotal + cardInvestmentAmount;
+  const investmentCashEffect = investmentCashOutflowTotal > 0
+    ? `現金減少 $${formatAmount(investmentCashOutflowTotal)}`
+    : investmentCashOutflowTotal < 0
+      ? `現金增加 $${formatAmount(Math.abs(investmentCashOutflowTotal))}`
       : '現金未變動';
   const cashEntriesForSummary = periodEntries
     .filter((entry) => !entry.is_fixed && !isInvestment(entry) && entry.payment_method === 'cash');
@@ -1520,9 +1529,10 @@ async function renderLedger(
       totalIncome: calculatedSummary.totalIncome,
       cashExpense: calculatedSummary.netCashOutflowTotal,
       cashInvestment: calculatedSummary.cashInvestmentTotal,
+      cardInvestment: cardInvestmentAmount,
+      livingCardBill: calculatedSummary.livingCardBillAmount,
       cashFlowAmount: calculatedSummary.cashFlowAmount,
       cashFixedExpense: calculatedSummary.cashFixedExpenseTotal,
-      previousCardBill: financialOverview.period.previous_card_bill_amount ?? 0,
     } : null,
   }) : '';
   const salaryAmount = financialOverview?.period.salary_amount ?? 0;
@@ -1533,11 +1543,11 @@ async function renderLedger(
   const previousCardBillNote = financialOverview?.period.previous_card_bill_amount === null
     && !financialOverview?.period.previous_card_bill_zero_confirmed
     ? '未輸入，按 NT$ 0 計入本期可存額'
-    : '上期實際帳單・已納入本期可存額';
+    : `上期實際帳單${cardInvestmentAmount ? `・其中投資 $${formatAmount(cardInvestmentAmount)}` : ''}・已納入本期現金變動`;
   const savingsExpenseTotal = calculatedSummary
     ? calculatedSummary.netCashOutflowTotal
       + calculatedSummary.cashFixedExpenseTotal
-      + (previousCardBillAmount ?? 0)
+      + calculatedSummary.livingCardBillAmount
     : null;
   const savingsSummaryMarkup = financialOverview ? `
       <section class="savings-summary-panel" data-mobile-section="overview" aria-label="本期可存額">
@@ -1548,7 +1558,7 @@ async function renderLedger(
           </header>
           <div class="savings-summary-breakdown" aria-label="本期可存額計算">
             <div class="savings-summary-equation"><span>收入 <strong>${totalIncome === null ? '—' : formatAmount(totalIncome)}</strong></span><b>−</b><span>總開銷 <strong>${savingsExpenseTotal === null ? '—' : formatAmount(savingsExpenseTotal)}</strong></span></div>
-            <div class="savings-summary-details"><span>固定現金開銷 ${formatAmount(calculatedSummary?.cashFixedExpenseTotal ?? 0)}</span><span>＋ 現金開銷 ${formatAmount(calculatedSummary?.netCashOutflowTotal ?? 0)}</span><span>＋ 信用卡應繳 ${formatAmount(previousCardBillAmount ?? 0)}</span><span>現金淨變動 ${formatAmount(calculatedSummary?.cashFlowAmount ?? 0)}（含投資現金流）</span></div>
+            <div class="savings-summary-details"><span>固定現金開銷 ${formatAmount(calculatedSummary?.cashFixedExpenseTotal ?? 0)}</span><span>＋ 現金開銷 ${formatAmount(calculatedSummary?.netCashOutflowTotal ?? 0)}</span><span>＋ 信用卡應繳（不含投資） ${formatAmount(calculatedSummary?.livingCardBillAmount ?? 0)}</span>${cardInvestmentAmount ? `<span>帳單投資另列 ${formatAmount(cardInvestmentAmount)}</span>` : ''}<span>現金淨變動 ${formatAmount(calculatedSummary?.cashFlowAmount ?? 0)}（含投資現金流）</span></div>
           </div>
         </div>
       </section>` : '';
@@ -1819,6 +1829,10 @@ async function renderLedger(
             <label>上期信用卡帳單
               <input id="previous-card-bill" name="previousCardBillAmount" type="text" inputmode="text" pattern="[0-9+＋\\-－\\s]+" value="${financialOverview.period.previous_card_bill_amount ?? ''}" placeholder="未輸入視為 0" />
             </label>
+            ${financialOverview.cardInvestmentSupported ? `<label>上期帳單中的投資金額
+              <input name="previousCardInvestmentAmount" type="text" inputmode="text" pattern="[0-9+＋\\-－\\s]+" value="${financialOverview.period.previous_card_investment_amount || ''}" placeholder="沒有則留空" />
+            </label>
+            <p class="form-helper">只填上期信用卡帳單內的投資金額；結餘不扣這部分，現金淨變動仍扣整張帳單。</p>` : '<p class="form-helper">帳單投資金額需先執行 supabase-0016-card-bill-investment.sql 升級檔。</p>'}
             <label>本期生活開銷上限（不含固定開銷）
               <input name="livingExpenseLimitAmount" type="text" inputmode="text" pattern="[0-9+＋\\-－\\s]+" value="${financialOverview.period.living_expense_limit_amount ?? ''}" placeholder="未設定" />
             </label>
@@ -3045,6 +3059,9 @@ async function renderLedger(
             endsOn: nextEndsOn,
             salaryAmount: financialOverview.period.salary_amount,
             previousCardBillAmount: financialOverview.period.previous_card_bill_amount,
+            previousCardInvestmentAmount: financialOverview.cardInvestmentSupported
+              ? financialOverview.period.previous_card_investment_amount ?? 0
+              : undefined,
             previousCardBillZeroConfirmed: financialOverview.period.previous_card_bill_zero_confirmed,
           });
           await expenseAdapter.reassignFixedExpensePeriod({
@@ -3585,6 +3602,10 @@ async function renderLedger(
       const parsedBillValue = billValue === ''
         ? 0
         : parseSignedAmountExpression(billValue, { allowZero: true });
+      const billInvestmentValue = String(formData.get('previousCardInvestmentAmount') ?? '').trim();
+      const parsedBillInvestment = billInvestmentValue === ''
+        ? 0
+        : parseSignedAmountExpression(billInvestmentValue, { allowZero: true });
       const limitValue = String(formData.get('livingExpenseLimitAmount') ?? '').trim();
       const parsedLivingExpenseLimit = limitValue === ''
         ? null
@@ -3592,10 +3613,16 @@ async function renderLedger(
       const updatedSalaryAmount = parseSignedAmountExpression(formData.get('salaryAmount'), { allowZero: true });
       if (
         parsedBillValue === null
+        || parsedBillValue < 0
         || updatedSalaryAmount === null
         || (limitValue !== '' && (parsedLivingExpenseLimit === null || parsedLivingExpenseLimit < 0))
       ) {
         status.textContent = '請輸入有效的數字或加減算式；生活開銷上限不可為負數。';
+        return;
+      }
+      if (financialOverview.cardInvestmentSupported
+        && (parsedBillInvestment === null || parsedBillInvestment < 0 || parsedBillInvestment > parsedBillValue)) {
+        status.textContent = '帳單中的投資金額須介於 0 元與信用卡帳單總額之間。';
         return;
       }
       button.disabled = true;
@@ -3608,6 +3635,9 @@ async function renderLedger(
             endsOn: financialOverview.period.ends_on,
             salaryAmount: updatedSalaryAmount,
             previousCardBillAmount: parsedBillValue === 0 ? null : parsedBillValue,
+            previousCardInvestmentAmount: financialOverview.cardInvestmentSupported
+              ? parsedBillInvestment
+              : undefined,
             previousCardBillZeroConfirmed: parsedBillValue === 0,
             livingExpenseLimitAmount: parsedLivingExpenseLimit,
           }),
@@ -3846,6 +3876,10 @@ async function renderLedger(
       const parsedBillValue = billValue === ''
         ? 0
         : parseSignedAmountExpression(billValue, { allowZero: true });
+      const billInvestmentValue = String(formData.get('previousCardInvestmentAmount') ?? '').trim();
+      const parsedBillInvestment = billInvestmentValue === ''
+        ? 0
+        : parseSignedAmountExpression(billInvestmentValue, { allowZero: true });
       const limitValue = String(formData.get('livingExpenseLimitAmount') ?? '').trim();
       const parsedLivingExpenseLimit = limitValue === ''
         ? null
@@ -3853,10 +3887,16 @@ async function renderLedger(
       const updatedSalaryAmount = parseSignedAmountExpression(formData.get('salaryAmount'), { allowZero: true });
       if (
         parsedBillValue === null
+        || parsedBillValue < 0
         || updatedSalaryAmount === null
         || (limitValue !== '' && (parsedLivingExpenseLimit === null || parsedLivingExpenseLimit < 0))
       ) {
         status.textContent = '請輸入有效的數字或加減算式；生活開銷上限不可為負數。';
+        return;
+      }
+      if (financialOverview.cardInvestmentSupported
+        && (parsedBillInvestment === null || parsedBillInvestment < 0 || parsedBillInvestment > parsedBillValue)) {
+        status.textContent = '帳單中的投資金額須介於 0 元與信用卡帳單總額之間。';
         return;
       }
       button.disabled = true;
@@ -3868,6 +3908,9 @@ async function renderLedger(
           endsOn: financialOverview.period.ends_on,
           salaryAmount: updatedSalaryAmount,
           previousCardBillAmount: parsedBillValue === 0 ? null : parsedBillValue,
+          previousCardInvestmentAmount: financialOverview.cardInvestmentSupported
+            ? parsedBillInvestment
+            : undefined,
           previousCardBillZeroConfirmed: parsedBillValue === 0,
           livingExpenseLimitAmount: parsedLivingExpenseLimit,
         });

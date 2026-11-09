@@ -38,6 +38,10 @@ const deleteCustomCategoryMigration = await readFile(
   new URL('./supabase-0015-delete-custom-category.sql', import.meta.url),
   'utf8',
 );
+const cardBillInvestmentMigration = await readFile(
+  new URL('./supabase-0016-card-bill-investment.sql', import.meta.url),
+  'utf8',
+);
 
 test('資料模型保留開銷的記錄者、可選付款者與同帳本外鍵', () => {
   assert.match(migration, /create table public\.expense_entries/i);
@@ -142,4 +146,10 @@ test('自訂分類移轉與刪除在同一交易內進行，限帳本擁有者�
   assert.match(deleteCustomCategoryMigration, /delete from public\.categories/i);
   assert.doesNotMatch(deleteCustomCategoryMigration, /delete from public\.expense_entries/i);
   assert.match(deleteCustomCategoryMigration, /grant execute on function public\.delete_custom_category/i);
+});
+
+test('每期帳單投資金額不能超過實際帳單，舊週期維持零元預設', () => {
+  assert.match(cardBillInvestmentMigration, /previous_card_investment_amount integer not null default 0/i);
+  assert.match(cardBillInvestmentMigration, /previous_card_investment_amount >= 0/i);
+  assert.match(cardBillInvestmentMigration, /previous_card_investment_amount <= coalesce\(previous_card_bill_amount, 0\)/i);
 });

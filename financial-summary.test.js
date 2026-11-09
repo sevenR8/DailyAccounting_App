@@ -179,6 +179,24 @@ test('固定投資不扣本月收支結餘，但仍記錄現金減少', () => {
   assert.equal(summary.cashFlowAmount, 2000);
 });
 
+test('信用卡帳單中的投資增加可存額，但不改變實際現金淨變動', () => {
+  const input = {
+    periodEntries: [{ category_id: 'food', amount: 1000, payment_method: 'cash', is_fixed: false }],
+    fixedExpenseRules: [],
+    salaryAmount: 30000,
+    otherIncomeEntries: [],
+    previousCardBillAmount: 12000,
+  };
+  const summary = calculateFinancialSummary({ ...input, previousCardInvestmentAmount: 4000 });
+  const beforeClassification = calculateFinancialSummary(input);
+
+  assert.equal(summary.livingCardBillAmount, 8000);
+  assert.equal(summary.investmentCashOutflowTotal, 4000);
+  assert.equal(summary.savingsAmount, 21000);
+  assert.equal(summary.cashFlowAmount, 17000);
+  assert.equal(summary.cashFlowAmount, beforeClassification.cashFlowAmount);
+});
+
 test('每日可花額以不含固定開銷的本期生活上限扣除已發生生活開銷後除以剩餘天數', () => {
   const budget = calculateDailyLivingBudget({
     livingExpenseLimitAmount: 8000,

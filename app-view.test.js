@@ -425,7 +425,9 @@ test('本期可存額會顯示收入、開銷與上月信用卡的計算式', ()
   assert.match(appSource, /本月總收入/);
   assert.match(appSource, /現金開銷/);
   assert.match(appSource, /固定開銷（現金）/);
-  assert.match(appSource, /本月信用卡應繳/);
+  assert.match(appSource, /信用卡帳單（不含投資）/);
+  assert.match(appSource, /name="previousCardInvestmentAmount"/);
+  assert.match(appSource, /parsedBillInvestment > parsedBillValue/);
   assert.match(appSource, /class="analysis-savings-breakdown"/);
   assert.doesNotMatch(appSource, /class="savings-formula"/);
 });

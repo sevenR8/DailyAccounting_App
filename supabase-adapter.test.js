@@ -499,6 +499,7 @@ test('可讀取指定月份既有的帳務週期資料', async () => {
         ends_on: '2026-08-04',
         salary_amount: 45000,
         previous_card_bill_amount: 6000,
+        previous_card_investment_amount: 2000,
         previous_card_bill_zero_confirmed: false,
       }]);
     },
@@ -511,7 +512,9 @@ test('可讀取指定月份既有的帳務週期資料', async () => {
 
   assert.match(requestUrl, /accounting_periods/);
   assert.match(requestUrl, /starts_on=eq\.2026-07-05/);
+  assert.match(requestUrl, /previous_card_investment_amount/);
   assert.equal(period.salary_amount, 45000);
+  assert.equal(period.previous_card_investment_amount, 2000);
 });
 
 test('儲存本期收入與帳單時會帶上帳務週期結束日', async () => {
@@ -539,11 +542,35 @@ test('儲存本期收入與帳單時會帶上帳務週期結束日', async () =>
     endsOn: '2026-09-04',
     salaryAmount: 45088,
     previousCardBillAmount: 6371,
+    previousCardInvestmentAmount: 2000,
     previousCardBillZeroConfirmed: false,
   });
 
   assert.equal(request.url, 'https://example.supabase.co/rest/v1/accounting_periods');
   assert.equal(JSON.parse(request.options.body).ends_on, '2026-09-04');
+  assert.equal(JSON.parse(request.options.body).previous_card_investment_amount, 2000);
+});
+
+test('帳單投資欄位尚未升級時可沿用舊週期讀取', async () => {
+  let calls = 0;
+  const connection = new SupabaseConnection({
+    supabaseUrl: 'https://example.supabase.co',
+    supabaseAnonKey: 'public-key',
+    accessToken: 'access-token',
+    fetchImpl: async () => {
+      calls += 1;
+      return calls === 1
+        ? response({ message: 'column does not exist' }, false)
+        : response([{ previous_card_bill_amount: 6000 }]);
+    },
+  });
+  const period = await new SupabaseLedgerAdapter(connection).getAccountingPeriod({
+    ledgerId: 'ledger-1',
+    startsOn: '2026-07-05',
+  });
+  assert.equal(calls, 2);
+  assert.equal(period.previous_card_bill_amount, 6000);
+  assert.equal(period.previous_card_investment_amount, undefined);
 });
 
 test('儲存本期收入時會帶上生活開銷上限', async () => {
