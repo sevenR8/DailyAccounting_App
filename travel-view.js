@@ -1,7 +1,8 @@
 import {
   TRAVEL_CURRENCIES, currencyDigits, getTravelReferenceRate,
-  localDay, travelSummary, validateTravelPlan,
-} from './travel-mode.js?v=1';
+  localDay, parseTravelAmountExpression, travelSummary, validateTravelPlan,
+} from './travel-mode.js?v=2';
+import { buildExpenseTemplates, findExpenseTemplates } from './daily-history.js?v=46';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -170,6 +171,8 @@ export async function openTravelManager({ app, ledger, adapter, onEnter, onModal
 }
 
 const travelMoney = (amount, code) => `${code} ${money(amount, code)}`;
+const travelEntryMoney = (entry, code) =>
+  `${entry.is_reimbursement ? '+' : ''}${travelMoney(entry.amount, code)}`;
 const expenseDate = (entry) => String(entry.occurred_at_local || '').slice(0, 10);
 const expenseTime = (entry) => String(entry.occurred_at_local || '').slice(11, 16);
 const planRate = (trip) => trip.reference_rate_twd || trip.currency_code === 'TWD'
@@ -192,6 +195,11 @@ export async function renderTravelTrip({
   if (!categoryNames.includes('其他')) categoryNames.push('其他');
   const categories = categoryNames.map((name) =>
     `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+  const quickEntryTemplates = buildExpenseTemplates(entries
+    .filter((entry) => categoryNames.includes(entry.category_name))
+    .map((entry) => ({
+      ...entry, category_id: entry.category_name, occurred_at: entry.occurred_at_local,
+    })));
   const today = localDay();
   const defaultDay = today < trip.starts_on ? trip.starts_on : today > trip.ends_on ? trip.ends_on : today;
   const defaultDateTime = defaultDay === today ? dateTimeLocal() : `${defaultDay}T12:00`;
@@ -203,13 +211,14 @@ export async function renderTravelTrip({
     historyByDay.get(date).push(entry);
   });
   const history = [...historyByDay].map(([date, dayEntries]) => {
-    const dayTotal = dayEntries.reduce((total, entry) => total + Number(entry.amount || 0), 0);
+    const dayTotal = dayEntries.reduce((total, entry) =>
+      total + (entry.is_reimbursement ? -1 : 1) * Number(entry.amount || 0), 0);
     return `<details class="travel-day-group" open>
       <summary><strong>${date.replaceAll('-', '/')}</strong><span>${dayEntries.length} 筆・${travelMoney(dayTotal, code)}</span></summary>
       ${dayEntries.map((entry) => `<button type="button" class="travel-entry" data-edit-travel-entry="${escapeHtml(entry.id)}">
         <time>${expenseTime(entry)}</time>
-        <span><strong>${escapeHtml(entry.item_name)}</strong><small>${escapeHtml(entry.category_name)}・${entry.payment_method === 'cash' ? '現金' : '信用卡'}</small></span>
-        <b>${travelMoney(entry.amount, code)}</b>
+        <span><strong>${escapeHtml(entry.item_name)}</strong><small>${escapeHtml(entry.category_name)}・${entry.payment_method === 'cash' ? '現金' : '信用卡'}${entry.is_reimbursement ? '・收回款' : ''}</small></span>
+        <b>${travelEntryMoney(entry, code)}</b>
       </button>`).join('')}
     </details>`;
   }).join('');
@@ -236,15 +245,36 @@ export async function renderTravelTrip({
         <p class="eyebrow">旅遊快速記帳</p>
         <form class="expense-form" id="travel-expense-form">
           <label>金額（${code}）
-            <input name="amount" type="number" min="0.01" step="${currencyDigits(code) === 0 ? 1 : '0.01'}" inputmode="decimal" placeholder="輸入金額" required />
+            <span class="expense-amount-control">
+              <input name="amount" type="text" inputmode="${currencyDigits(code) === 0 ? 'numeric' : 'decimal'}" placeholder="${currencyDigits(code) === 0 ? '例如 39+100' : '例如 3.5+1.2'}" aria-describedby="travel-amount-result" required />
+              <button type="button" id="travel-append-amount-plus" aria-label="再加一筆金額">＋</button>
+            </span>
+            <small class="expense-amount-result" id="travel-amount-result" aria-live="polite"></small>
           </label>
-          <fieldset class="travel-payment-choice" aria-label="付款方式">
-            <label><input type="radio" name="paymentMethod" value="cash" checked /> 現金</label>
-            <label><input type="radio" name="paymentMethod" value="credit_card" /> 信用卡</label>
-          </fieldset>
+          <div class="payment-method-controls">
+            <fieldset class="payment-method-fieldset" aria-label="付款方式">
+              <label><input type="radio" name="paymentMethod" value="cash" checked /> 現金</label>
+              <label><input type="radio" name="paymentMethod" value="credit_card" /> 信用卡</label>
+            </fieldset>
+            <label class="reimbursement-toggle">
+              <input name="isReimbursement" type="checkbox" />
+              <span>收回款</span>
+            </label>
+          </div>
+          <section class="smart-suggestions" id="travel-smart-suggestions" ${quickEntryTemplates.length ? '' : 'hidden'} aria-label="常用旅遊記帳紀錄">
+            <div class="smart-suggestions-heading">
+              <strong id="travel-suggestions-title">常用紀錄</strong>
+              <small>點一下自動帶入</small>
+            </div>
+            <div class="smart-suggestion-list" id="travel-suggestion-list"></div>
+          </section>
           <label>項目名稱<input name="itemName" type="text" maxlength="100" placeholder="例如 晚餐" required /></label>
           <label>分類<select name="categoryName">${categories}</select></label>
-          <label>日期與時間<input name="occurredAtLocal" type="datetime-local" min="${trip.starts_on}T00:00" max="${trip.ends_on}T23:59" value="${defaultDateTime}" required /></label>
+          <label class="expense-datetime-field">日期與時間
+            <span class="expense-datetime-control">
+              <input name="occurredAtLocal" type="datetime-local" min="${trip.starts_on}T00:00" max="${trip.ends_on}T23:59" value="${defaultDateTime}" required />
+            </span>
+          </label>
           <p class="form-status" aria-live="polite"></p>
           <button class="small-primary-button" type="submit">儲存旅遊開銷</button>
         </form>
@@ -301,8 +331,16 @@ export async function renderTravelTrip({
             <label>金額（${code}）<input name="amount" type="number" min="0.01" step="${currencyDigits(code) === 0 ? 1 : '0.01'}" required /></label>
             <label>分類<select name="categoryName">${categories}</select></label>
             <label>付款方式<select name="paymentMethod"><option value="cash">現金</option><option value="credit_card">信用卡</option></select></label>
-            <label>日期與時間<input name="occurredAtLocal" type="datetime-local" min="${trip.starts_on}T00:00" max="${trip.ends_on}T23:59" required /></label>
+            <label class="expense-datetime-field">日期與時間
+              <span class="expense-datetime-control">
+                <input name="occurredAtLocal" type="datetime-local" min="${trip.starts_on}T00:00" max="${trip.ends_on}T23:59" required />
+              </span>
+            </label>
             <label>細項<textarea name="itemDetail" maxlength="200" rows="3"></textarea></label>
+            <label class="reimbursement-edit-toggle">
+              <input name="isReimbursement" type="checkbox" />
+              <span>收回款</span>
+            </label>
             <p class="form-status" aria-live="polite"></p>
             <div class="travel-edit-actions">
               <button class="fixed-rule-delete" type="button" id="travel-delete-entry">刪除</button>
@@ -368,14 +406,66 @@ export async function renderTravelTrip({
   });
 
   const entryForm = app.querySelector('#travel-expense-form');
+  const amountInput = entryForm.elements.amount;
+  const amountResult = app.querySelector('#travel-amount-result');
+  const suggestions = app.querySelector('#travel-smart-suggestions');
+  const suggestionsTitle = app.querySelector('#travel-suggestions-title');
+  const suggestionList = app.querySelector('#travel-suggestion-list');
+  const renderSmartSuggestions = () => {
+    const calculated = parseTravelAmountExpression(amountInput.value, code);
+    const isAddition = /[+＋]/.test(amountInput.value);
+    const matching = findExpenseTemplates(quickEntryTemplates, calculated ?? '', 5);
+    amountResult.textContent = isAddition && calculated !== null
+      ? `= ${travelMoney(calculated, code)}`
+      : isAddition ? '請繼續輸入下一筆金額' : '';
+    suggestions.hidden = matching.length === 0;
+    suggestionsTitle.textContent = calculated !== null
+      ? `符合 ${travelMoney(calculated, code)}` : '常用紀錄';
+    suggestionList.innerHTML = matching.map((template) => {
+      const index = quickEntryTemplates.indexOf(template);
+      const paymentLabel = template.paymentMethod === 'cash' ? '現金' : '信用卡';
+      const usageLabel = template.usageCount > 1 ? `${template.usageCount} 次` : '最近';
+      return `<button type="button" data-quick-template-index="${index}">
+        <span><strong>${travelMoney(template.amount, code)}・${escapeHtml(template.itemName)}</strong>
+          <small>${escapeHtml(template.categoryId)}・${paymentLabel}</small></span>
+        <em>${usageLabel}</em>
+      </button>`;
+    }).join('');
+  };
+  amountInput.addEventListener('input', renderSmartSuggestions);
+  app.querySelector('#travel-append-amount-plus').addEventListener('click', () => {
+    const current = amountInput.value.trim();
+    if (current && !/[+＋]$/.test(current)) {
+      amountInput.value = `${current}+`;
+      amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    amountInput.focus();
+    amountInput.setSelectionRange(amountInput.value.length, amountInput.value.length);
+  });
+  suggestionList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-quick-template-index]');
+    if (!button) return;
+    const template = quickEntryTemplates[Number(button.dataset.quickTemplateIndex)];
+    if (!template) return;
+    amountInput.value = String(template.amount);
+    entryForm.elements.itemName.value = template.itemName;
+    entryForm.elements.categoryName.value = template.categoryId;
+    entryForm.querySelector(`input[name="paymentMethod"][value="${template.paymentMethod}"]`).checked = true;
+    entryForm.elements.isReimbursement.checked = false;
+    entryForm.querySelector('.form-status').textContent = `已帶入「${template.itemName}」，可直接儲存或修改。`;
+    document.activeElement?.blur();
+    renderSmartSuggestions();
+  });
+  renderSmartSuggestions();
   entryForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const data = new FormData(entryForm);
     const itemName = String(data.get('itemName') || '').trim();
-    const amount = Number(data.get('amount'));
+    const amount = parseTravelAmountExpression(data.get('amount'), code);
+    const isReimbursement = data.get('isReimbursement') === 'on';
     const occurredAtLocal = String(data.get('occurredAtLocal') || '');
     const status = entryForm.querySelector('.form-status');
-    if (!itemName || !Number.isFinite(amount) || amount <= 0
+    if (!itemName || amount === null
       || expenseDate({ occurred_at_local: occurredAtLocal }) < trip.starts_on
       || expenseDate({ occurred_at_local: occurredAtLocal }) > trip.ends_on) {
       status.textContent = '請輸入有效金額、名稱及旅程內的日期。';
@@ -389,7 +479,7 @@ export async function renderTravelTrip({
         ledgerId: ledger.id, tripId, itemName, amount,
         categoryName: String(data.get('categoryName')),
         paymentMethod: String(data.get('paymentMethod')),
-        occurredAtLocal,
+        occurredAtLocal, isReimbursement,
       });
       await rerender(trip, [created, ...entries]
         .sort((left, right) => String(right.occurred_at_local).localeCompare(String(left.occurred_at_local))));
@@ -417,6 +507,7 @@ export async function renderTravelTrip({
     editForm.elements.paymentMethod.value = entry.payment_method;
     editForm.elements.occurredAtLocal.value = String(entry.occurred_at_local).slice(0, 16);
     editForm.elements.itemDetail.value = entry.item_detail || '';
+    editForm.elements.isReimbursement.checked = entry.is_reimbursement === true;
     editStatus.textContent = '';
     openDialog(editDialog);
   }));
@@ -443,7 +534,7 @@ export async function renderTravelTrip({
         itemDetail: String(data.get('itemDetail') || ''),
         categoryName: String(data.get('categoryName')),
         paymentMethod: String(data.get('paymentMethod')),
-        occurredAtLocal,
+        occurredAtLocal, isReimbursement: data.get('isReimbursement') === 'on',
       });
       editDialog.close();
       await rerender(trip, entries.map((entry) => entry.id === updated.id ? updated : entry)
@@ -480,6 +571,9 @@ export async function renderTravelTrip({
         if (!updated || !app.querySelector(`.travel-home[data-trip-id="${tripId}"]`)) return;
         const hasDraft = Boolean(app.querySelector('#travel-expense-form [name="amount"]')?.value
           || app.querySelector('#travel-expense-form [name="itemName"]')?.value
+          || app.querySelector('#travel-expense-form [name="isReimbursement"]')?.checked
+          || app.querySelector('#travel-expense-form [name="paymentMethod"][value="credit_card"]')?.checked
+          || app.querySelector('#travel-expense-form [name="occurredAtLocal"]')?.value !== defaultDateTime
           || app.querySelector('.travel-home dialog[open]'));
         if (!hasDraft) await rerender(updated, entries);
       } catch (_error) {

@@ -2055,7 +2055,7 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   box-shadow: 0 10px 28px rgb(31 73 107 / 8%);
 }
 .travel-home .quick-entry-panel { display: grid; }
-.travel-home .expense-form input:not([type="radio"]),
+.travel-home .expense-form input:not([type="radio"]):not([type="checkbox"]),
 .travel-home .expense-form select,
 .travel-plan-form input,
 .travel-plan-form select,
@@ -2071,6 +2071,49 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 }
 .travel-home .expense-form fieldset { border-color: #aebfd0; }
 .travel-home input[type="radio"] { accent-color: #317eae; }
+.travel-home .payment-method-fieldset label,
+.travel-home .reimbursement-toggle { color: #52758d; }
+.travel-home .reimbursement-toggle { border-color: #aebfd0; }
+.travel-home .reimbursement-toggle input,
+.travel-home .reimbursement-edit-toggle input { border-color: #799ab2 !important; }
+.travel-home .expense-amount-control button {
+  border-color: #769bb5;
+  background: #d1e8f7;
+  color: #1b5b83;
+}
+.travel-home .expense-amount-result,
+.travel-home .smart-suggestions-heading strong { color: #3d8cb8; }
+.travel-home .smart-suggestions-heading small { color: #68879b; }
+.travel-home .smart-suggestion-list button {
+  border-color: #aac6d9;
+  background: #e7f3fb;
+  color: #244d6a;
+}
+.travel-home .smart-suggestion-list small { color: #628098; }
+.travel-home .smart-suggestion-list em { background: #cce3f4; color: #28638d; }
+.travel-home .expense-datetime-control,
+.travel-home .travel-plan-form .expense-datetime-control {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border-color: #aebfd0;
+  background: #f8fbff;
+}
+.travel-home .expense-form .expense-datetime-control input[type="datetime-local"],
+.travel-home .travel-plan-form .expense-datetime-control input[type="datetime-local"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
 .travel-home .small-primary-button,
 .travel-manager-dialog .small-primary-button { background: #256c9c; color: white; }
 .travel-home .daily-living-budget {
@@ -2169,6 +2212,26 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   .travel-plan-form select,
   .travel-plan-form textarea { border-color: #52728a; background: #102231; color: #e5f1fa; }
   .travel-home .expense-form fieldset { border-color: #52728a; }
+  .travel-home .payment-method-fieldset label,
+  .travel-home .reimbursement-toggle { color: #c4d9e8; }
+  .travel-home .reimbursement-toggle,
+  .travel-home .expense-datetime-control,
+  .travel-home .travel-plan-form .expense-datetime-control { border-color: #52728a; }
+  .travel-home .expense-datetime-control,
+  .travel-home .travel-plan-form .expense-datetime-control { background: #102231; }
+  .travel-home .expense-amount-control button {
+    border-color: #52728a;
+    background: #244c68;
+    color: #e1f2fc;
+  }
+  .travel-home .smart-suggestion-list button {
+    border-color: #4f7088;
+    background: #1b3a50;
+    color: #e8f3fb;
+  }
+  .travel-home .smart-suggestion-list small,
+  .travel-home .smart-suggestions-heading small { color: #a9c2d2; }
+  .travel-home .smart-suggestion-list em { background: #275472; color: #cce8f8; }
   .travel-home .daily-living-budget,
   .travel-balance { border-color: #355d79; background: #204059; color: #eaf4fa; }
   .travel-home .daily-living-budget small,

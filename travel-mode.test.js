@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getTravelReferenceRate, travelSummary, validateTravelPlan } from './travel-mode.js';
+import { getTravelReferenceRate, parseTravelAmountExpression, travelSummary, validateTravelPlan } from './travel-mode.js';
+
+test('旅遊快速記帳可加總日幣整數與其他幣別小數', () => {
+  assert.equal(parseTravelAmountExpression('350+50', 'JPY'), 400);
+  assert.equal(parseTravelAmountExpression('3.5＋1.2', 'USD'), 4.7);
+  assert.equal(parseTravelAmountExpression('0.1+0.2', 'USD'), 0.3);
+  assert.equal(parseTravelAmountExpression('3.5', 'JPY'), null);
+  assert.equal(parseTravelAmountExpression('3.123', 'USD'), null);
+});
 
 test('現金與信用卡一起扣旅遊扣打，但台幣按實際換匯及參考匯率分別換算', () => {
   const trip = {
@@ -28,6 +36,23 @@ test('結束後的旅程仍可回看，沒有每日可花', () => {
   assert.equal(summary.spent, 3000);
   assert.equal(summary.remainingDays, 0);
   assert.equal(summary.dailyAvailable, null);
+});
+
+test('旅遊收回款保留原付款方式並把金額加回同一趟旅程扣打', () => {
+  const summary = travelSummary({
+    starts_on: '2026-11-29', ends_on: '2026-12-03', currency_code: 'JPY',
+    budget_amount: 50000, exchanged_cash_amount: 20000, cash_cost_twd: 4000,
+    reference_rate_twd: 0.22,
+  }, [
+    { amount: 2000, payment_method: 'cash', is_reimbursement: false },
+    { amount: 350, payment_method: 'cash', is_reimbursement: true },
+    { amount: 1000, payment_method: 'credit_card', is_reimbursement: false },
+  ], '2026-11-30T12:00:00+08:00');
+  assert.equal(summary.cash, 1650);
+  assert.equal(summary.creditCard, 1000);
+  assert.equal(summary.spent, 2650);
+  assert.equal(summary.remaining, 47350);
+  assert.equal(summary.spentTwd, 550);
 });
 
 test('旅程日期、扣打和實際換匯成本需有效', () => {

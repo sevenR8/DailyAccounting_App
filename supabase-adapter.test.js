@@ -24,13 +24,43 @@ test('旅遊開銷只查指定旅程，新增紀錄不寫入日常開銷表', as
   await adapter.createTravelExpense({
     ledgerId: 'ledger-1', tripId: 'trip-1', itemName: '晚餐',
     categoryName: '飲食', amount: 1000, paymentMethod: 'credit_card',
-    occurredAtLocal: '2026-12-03T19:00',
+    occurredAtLocal: '2026-12-03T19:00', isReimbursement: true,
   });
   assert.equal(requests[0].url.pathname, '/rest/v1/travel_expense_entries');
   assert.equal(requests[0].url.searchParams.get('trip_id'), 'eq.trip-1');
   assert.equal(requests[1].url.pathname, '/rest/v1/travel_expense_entries');
   assert.equal(JSON.parse(requests[1].options.body).occurred_at_local, '2026-12-03T19:00');
   assert.equal(JSON.parse(requests[1].options.body).payment_method, 'credit_card');
+  assert.equal(JSON.parse(requests[1].options.body).is_reimbursement, true);
+});
+
+test('旅遊收回款升級前仍能讀取與儲存一般旅遊開銷', async () => {
+  const requests = [];
+  const connection = new SupabaseConnection({
+    supabaseUrl: 'https://example.supabase.co', supabaseAnonKey: 'public-key', accessToken: 'token',
+    fetchImpl: async (url, options) => {
+      const request = new URL(url);
+      requests.push({ request, options });
+      if (!options.method && request.searchParams.get('select')?.includes('is_reimbursement')) {
+        return { ...response({ code: '42703' }, false), status: 400 };
+      }
+      return response(options.method === 'POST' ? [{ id: 'new-entry' }] : [{ id: 'old-entry', amount: 100 }]);
+    },
+  });
+  const adapter = new SupabaseLedgerAdapter(connection);
+  const oldEntries = await adapter.listTravelExpenses({ ledgerId: 'ledger-1', tripId: 'trip-1' });
+  assert.equal(oldEntries[0].is_reimbursement, false);
+  await adapter.createTravelExpense({
+    ledgerId: 'ledger-1', tripId: 'trip-1', itemName: '餐點',
+    categoryName: '飲食', amount: 100, paymentMethod: 'cash',
+    occurredAtLocal: '2026-12-03T12:00',
+  });
+  assert.equal('is_reimbursement' in JSON.parse(requests[2].options.body), false);
+  await assert.rejects(adapter.createTravelExpense({
+    ledgerId: 'ledger-1', tripId: 'trip-1', itemName: '退款',
+    categoryName: '飲食', amount: 50, paymentMethod: 'cash',
+    occurredAtLocal: '2026-12-03T13:00', isReimbursement: true,
+  }), /0018/);
 });
 
 test('旅程設定保留實際換匯成本和自動參考匯率', async () => {

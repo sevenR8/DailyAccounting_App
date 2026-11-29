@@ -32,6 +32,20 @@ export function currencyDigits(code) {
   return wholeUnitCurrencies.has(code) ? 0 : 2;
 }
 
+export function parseTravelAmountExpression(value, code) {
+  const expression = String(value ?? '').replaceAll('＋', '+').replace(/\s+/g, '');
+  const digits = currencyDigits(code);
+  const valid = digits === 0
+    ? /^\d+(?:\+\d+)*$/.test(expression)
+    : /^\d+(?:\.\d{1,2})?(?:\+\d+(?:\.\d{1,2})?)*$/.test(expression);
+  if (!valid) return null;
+  const scale = 10 ** digits;
+  const minorUnits = expression.split('+')
+    .reduce((total, part) => total + Math.round(Number(part) * scale), 0);
+  return Number.isSafeInteger(minorUnits) && minorUnits > 0
+    ? minorUnits / scale : null;
+}
+
 export function validateTravelPlan({
   name, startsOn, endsOn, currencyCode, budgetAmount, exchangedCashAmount = 0, cashCostTwd = 0,
 }) {
@@ -62,7 +76,8 @@ export function validateTravelPlan({
 export function travelSummary(trip, entries = [], now = new Date()) {
   const totalFor = (method) => entries
     .filter((entry) => entry.payment_method === method)
-    .reduce((total, entry) => total + Number(entry.amount || 0), 0);
+    .reduce((total, entry) => total
+      + (entry.is_reimbursement ? -1 : 1) * Number(entry.amount || 0), 0);
   const cash = totalFor('cash');
   const creditCard = totalFor('credit_card');
   const spent = cash + creditCard;
@@ -75,15 +90,18 @@ export function travelSummary(trip, entries = [], now = new Date()) {
   const remainingDays = today > trip.ends_on
     ? 0
     : dayNumber(trip.ends_on) - dayNumber(today < trip.starts_on ? trip.starts_on : today) + 1;
-  const converted = (amount, cashPortion) => rate > 0
-    ? Math.round(Math.min(amount, cashPortion) * cashRate + Math.max(0, amount - cashPortion) * rate)
-    : null;
+  const converted = (amount, cashPortion) => {
+    const actualPortion = Math.min(Math.max(0, amount), Math.max(0, cashPortion));
+    const referencePortion = amount - actualPortion;
+    if (referencePortion !== 0 && rate <= 0) return null;
+    return Math.round(actualPortion * cashRate + referencePortion * rate);
+  };
   const remaining = budget - spent;
   return {
     cash, creditCard, spent, budget, remaining, remainingDays,
     dailyAvailable: remainingDays > 0 ? Math.floor(remaining / remainingDays) : null,
     budgetTwd: converted(budget, exchangedCash),
-    spentTwd: converted(spent, Math.min(cash, exchangedCash)),
+    spentTwd: converted(spent, Math.min(Math.max(0, cash), exchangedCash)),
     cashRate,
     referenceRate: rate || null,
     isCurrent: today >= trip.starts_on && today <= trip.ends_on,

@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../../styles.css"><style>html{color-scheme:dark}body{margin:0}#app{width:390px}.ledger-home.travel-home{width:390px}</style></head><body><div id="app"></div><script type="module">
+import { renderTravelTrip } from '../../travel-view.js';
+const app = document.querySelector('#app');
+const trip = {id:'preview-trip',ledger_id:'preview-ledger',name:'沖繩六天五夜',starts_on:'2026-01-01',ends_on:'2026-01-06',currency_code:'JPY',budget_amount:50000,exchanged_cash_amount:20000,cash_cost_twd:4000,reference_rate_twd:0.22,reference_rate_updated_at:'2026-01-01T00:00:00Z'};
+const entries = [{id:'one',trip_id:trip.id,ledger_id:trip.ledger_id,item_name:'拉麵',item_detail:'午餐',category_name:'飲食',amount:1500,payment_method:'cash',occurred_at_local:'2026-01-01T12:00:00'}];
+let saved = null;
+const adapter = {listTravelTrips:async()=>[trip],listTravelExpenses:async()=>entries,
+  createTravelExpense:async(data)=>{saved=data;return {id:'refund',trip_id:trip.id,ledger_id:trip.ledger_id,item_name:data.itemName,item_detail:null,category_name:data.categoryName,amount:data.amount,payment_method:data.paymentMethod,occurred_at_local:data.occurredAtLocal,is_reimbursement:data.isReimbursement};}};
+await renderTravelTrip({app,ledger:{id:'preview-ledger',categories:[{name:'飲食'},{name:'交通'}]},user:{email:'test@example.com'},adapter,tripId:trip.id,onEnter:()=>{},onExit:()=>{},onModalChange:()=>{},preloadedTrip:trip,preloadedEntries:entries});
+const panel = document.querySelector('.travel-quick-entry').getBoundingClientRect();
+const date = document.querySelector('#travel-expense-form [name="occurredAtLocal"]').getBoundingClientRect();
+const result = {viewport:innerWidth,panelRight:panel.right,dateRight:date.right,dateFits:date.right<=panel.right-10,refund:!!document.querySelector('#travel-expense-form [name="isReimbursement"]'),suggestions:!!document.querySelector('#travel-expense-form [data-quick-template-index]'),amountControl:!!document.querySelector('#travel-expense-form .expense-amount-control'),dateWrapper:!!document.querySelector('#travel-expense-form .expense-datetime-control')};
+document.querySelector('#travel-expense-form [data-quick-template-index]')?.click();
+const form = document.querySelector('#travel-expense-form');
+result.suggestionFilled = form.elements.itemName.value === '拉麵' && form.elements.amount.value === '1500';
+form.elements.amount.value = '350+50';
+form.elements.itemName.value = '朋友還款';
+form.elements.isReimbursement.checked = true;
+form.requestSubmit();
+await new Promise((resolve) => setTimeout(resolve, 30));
+result.savedRefund = saved?.isReimbursement === true && saved?.amount === 400;
+result.netCash = document.querySelector('.travel-summary div:nth-child(2) strong')?.textContent === 'JPY 1,100';
+document.body.setAttribute('data-check',JSON.stringify(result));
+</script></body></html>

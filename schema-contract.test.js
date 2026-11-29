@@ -46,6 +46,10 @@ const travelMigration = await readFile(
   new URL('./supabase-0017-travel-mode.sql', import.meta.url),
   'utf8',
 );
+const travelReimbursementMigration = await readFile(
+  new URL('./supabase-0018-travel-reimbursements.sql', import.meta.url),
+  'utf8',
+);
 
 test('資料模型保留開銷的記錄者、可選付款者與同帳本外鍵', () => {
   assert.match(migration, /create table public\.expense_entries/i);
@@ -167,4 +171,10 @@ test('旅程與旅遊開銷獨立保存，並用帳本成員權限限制跨帳�
   assert.match(travelMigration, /with check \(public\.is_ledger_member\(ledger_id\) and recorder_member_id = auth\.uid\(\)\)/i);
   assert.match(travelMigration, /occurred_at_local::date/i);
   assert.doesNotMatch(travelMigration, /alter table public\.expense_entries/i);
+});
+
+test('旅遊收回款保存在旅遊開銷表，不修改日常開銷與帳務週期', () => {
+  assert.match(travelReimbursementMigration, /alter table public\.travel_expense_entries/i);
+  assert.match(travelReimbursementMigration, /is_reimbursement boolean not null default false/i);
+  assert.doesNotMatch(travelReimbursementMigration, /alter table public\.expense_entries/i);
 });

@@ -99,6 +99,7 @@ export class SupabaseLedgerAdapter {
     this.expenseDetailsSupported = null;
     this.expenseDailyAverageSupported = null;
     this.expenseReimbursementSupported = null;
+    this.travelReimbursementSupported = null;
   }
 
   async findPersonalLedger(userId) {
@@ -563,48 +564,77 @@ export class SupabaseLedgerAdapter {
   }
 
   async listTravelExpenses({ ledgerId, tripId }) {
+    const baseColumns = 'id,trip_id,ledger_id,item_name,item_detail,category_name,amount,payment_method,occurred_at_local,recorder_member_id';
     const query = new URLSearchParams({
-      select: 'id,trip_id,ledger_id,item_name,item_detail,category_name,amount,payment_method,occurred_at_local,recorder_member_id',
+      select: `${baseColumns},is_reimbursement`,
       ledger_id: `eq.${ledgerId}`, trip_id: `eq.${tripId}`,
       order: 'occurred_at_local.desc',
     });
-    const response = await this.connection.request(`/rest/v1/travel_expense_entries?${query}`);
+    let response = await this.connection.request(`/rest/v1/travel_expense_entries?${query}`);
+    const legacySchema = !response.ok && response.status === 400;
+    if (legacySchema) {
+      query.set('select', baseColumns);
+      response = await this.connection.request(`/rest/v1/travel_expense_entries?${query}`);
+    }
     if (!response.ok) throw new Error('無法讀取旅遊開銷。');
-    return response.json();
+    this.travelReimbursementSupported = !legacySchema;
+    return (await response.json()).map((entry) => ({
+      ...entry, is_reimbursement: entry.is_reimbursement === true,
+    }));
   }
 
   async createTravelExpense({ ledgerId, tripId, itemName, itemDetail = '', categoryName,
-    amount, paymentMethod, occurredAtLocal }) {
+    amount, paymentMethod, occurredAtLocal, isReimbursement = false }) {
+    if (isReimbursement && this.travelReimbursementSupported === false) {
+      throw new Error('旅遊收回款尚未啟用，請先執行 supabase-0018-travel-reimbursements.sql。');
+    }
+    const body = {
+      ledger_id: ledgerId, trip_id: tripId, item_name: itemName,
+      item_detail: itemDetail || null, category_name: categoryName,
+      amount, payment_method: paymentMethod, occurred_at_local: occurredAtLocal,
+    };
+    if (this.travelReimbursementSupported !== false) {
+      body.is_reimbursement = isReimbursement;
+    }
     const response = await this.connection.request('/rest/v1/travel_expense_entries', {
       method: 'POST', headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({
-        ledger_id: ledgerId, trip_id: tripId, item_name: itemName,
-        item_detail: itemDetail || null, category_name: categoryName,
-        amount, payment_method: paymentMethod, occurred_at_local: occurredAtLocal,
-      }),
+      body: JSON.stringify(body),
     });
+    if (!response.ok && isReimbursement) {
+      throw new Error('無法儲存旅遊收回款，請確認已執行 supabase-0018-travel-reimbursements.sql。');
+    }
     if (!response.ok) throw new Error('無法儲存旅遊開銷，日期須在旅程期間內。');
     const [entry] = await response.json();
-    return entry;
+    return { ...entry, is_reimbursement: entry.is_reimbursement === true };
   }
 
   async updateTravelExpense({ ledgerId, tripId, entryId, itemName, itemDetail = '',
-    categoryName, amount, paymentMethod, occurredAtLocal }) {
+    categoryName, amount, paymentMethod, occurredAtLocal, isReimbursement = false }) {
+    if (isReimbursement && this.travelReimbursementSupported === false) {
+      throw new Error('旅遊收回款尚未啟用，請先執行 supabase-0018-travel-reimbursements.sql。');
+    }
     const query = new URLSearchParams({
       id: `eq.${entryId}`, ledger_id: `eq.${ledgerId}`, trip_id: `eq.${tripId}`,
     });
+    const body = {
+      item_name: itemName, item_detail: itemDetail || null,
+      category_name: categoryName, amount, payment_method: paymentMethod,
+      occurred_at_local: occurredAtLocal,
+    };
+    if (this.travelReimbursementSupported !== false) {
+      body.is_reimbursement = isReimbursement;
+    }
     const response = await this.connection.request(`/rest/v1/travel_expense_entries?${query}`, {
       method: 'PATCH', headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({
-        item_name: itemName, item_detail: itemDetail || null,
-        category_name: categoryName, amount, payment_method: paymentMethod,
-        occurred_at_local: occurredAtLocal,
-      }),
+      body: JSON.stringify(body),
     });
+    if (!response.ok && isReimbursement) {
+      throw new Error('無法更新旅遊收回款，請確認已執行 supabase-0018-travel-reimbursements.sql。');
+    }
     if (!response.ok) throw new Error('無法更新旅遊開銷，日期須在旅程期間內。');
     const [entry] = await response.json();
     if (!entry) throw new Error('找不到可修改的旅遊開銷。');
-    return entry;
+    return { ...entry, is_reimbursement: entry.is_reimbursement === true };
   }
 
   async deleteTravelExpense({ ledgerId, tripId, entryId }) {

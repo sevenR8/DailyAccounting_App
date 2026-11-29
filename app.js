@@ -1,6 +1,6 @@
 import { LedgerModule } from './ledger-module.js?v=44';
 import { calculateDailyLivingBudget, calculateFinancialSummary, livingExpenseSpentTotal } from './financial-summary.js?v=51';
-import { openTravelManager, renderTravelTrip } from './travel-view.js?v=1';
+import { openTravelManager, renderTravelTrip } from './travel-view.js?v=2';
 import { parseAmountExpression, parseSignedAmountExpression } from './amount-expression.js?v=45';
 import {
   buildExpenseTemplates,
@@ -39,7 +39,7 @@ import {
   startGoogleSignIn,
   SupabaseConnection,
   SupabaseLedgerAdapter,
-} from './supabase-adapter.js?v=88';
+} from './supabase-adapter.js?v=89';
 
 const app = document.querySelector('#app');
 const config = window.DAILY_LEDGER_CONFIG ?? {};
