@@ -52,12 +52,11 @@ function exchangeComparison(values, rate, pending = false) {
   );
   if (!compared) return '暫時無法試算換匯差額。';
   const difference = compared.difference > 0
-    ? `，多換 ${values.currencyCode} ${money(compared.difference, values.currencyCode)}`
+    ? `；多換了 ${values.currencyCode} ${money(compared.difference, values.currencyCode)}。`
     : compared.difference < 0
-      ? `，少換 ${values.currencyCode} ${money(-compared.difference, values.currencyCode)}`
-      : '，金額相同';
-  return `NT$ ${money(values.cashCostTwd, 'TWD')} 可換 ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)}；
-    實際換到 ${values.currencyCode} ${money(values.exchangedCashAmount, values.currencyCode)}${difference}`.replace(/\s+/g, ' ');
+      ? `；少換了 ${values.currencyCode} ${money(-compared.difference, values.currencyCode)}。`
+      : '；換得金額相同。';
+  return `當前 NT$${money(values.cashCostTwd, 'TWD')} 可換 ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)}${difference}`;
 }
 
 function planFields(plan, prefix = 'travel', lockDatesAndCurrency = false) {

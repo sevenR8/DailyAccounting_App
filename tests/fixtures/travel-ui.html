@@ -37,9 +37,7 @@ const rateLine = document.querySelector('#travel-settings-rate-status')?.textCon
 const compareLine = document.querySelector('#travel-settings-bank-comparison')?.textContent || '';
 result.bankComparison = rateLine.includes('玉山銀行即期賣出：1 JPY = NT$ 0.2087')
   && !rateLine.includes('0.2200')
-  && compareLine.includes('NT$ 16,215 可換 JPY 77,695')
-  && compareLine.includes('實際換到 JPY 78,755，多換 JPY 1,060')
-  && !compareLine.includes('0.2087');
+  && compareLine === '當前 NT$16,215 可換 JPY 77,695；多換了 JPY 1,060。';
 result.bankBudget = document.querySelector('#travel-settings-budget-twd')?.textContent.includes('19,554');
 settings.requestSubmit();
 await new Promise((resolve) => setTimeout(resolve, 30));
