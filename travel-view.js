@@ -442,19 +442,6 @@ export async function renderTravelTrip({
         ${history || '<p class="travel-empty">這趟旅程尚未記帳。</p>'}
       </section>
 
-      <section class="chart-panel travel-chart-panel" aria-label="旅程開銷分類圓餅圖">
-        <div class="chart-heading"><p class="eyebrow">旅遊總覽</p><span>分類占比・長按分類看明細</span></div>
-        <div class="chart-body">
-          <div class="expense-pie" role="img" aria-label="旅程分類圓餅圖" style="background:${pieBackground}">
-            <div><span>旅程開銷</span><strong>${travelMoney(chartExpenseTotal, code)}</strong></div>
-          </div>
-          <div class="chart-legend-wrap">
-            <ul class="chart-legend">${chartLegend || '<li class="empty-chart">新增旅遊開銷後會顯示分類占比</li>'}</ul>
-            <div class="chart-category-popover" id="travel-chart-category-popover" role="dialog" aria-label="旅遊分類開銷細項" hidden></div>
-          </div>
-        </div>
-      </section>
-
       <section class="summary-panel travel-summary" aria-label="旅程帳務摘要">
         <div><span>旅遊總扣打</span><strong>${travelMoney(summary.budget, code)}</strong><small>${convertedBudget}</small></div>
         <div class="summary-expense-trigger" data-travel-payment-method="cash" role="button" tabindex="0" aria-label="現金開銷 ${travelMoney(summary.cash, code)}，長按半秒查看清單" aria-expanded="false" aria-controls="travel-cash-popover"><span>現金開銷</span><strong>${travelMoney(summary.cash, code)}</strong></div>
@@ -467,6 +454,19 @@ export async function renderTravelTrip({
       <section class="travel-balance${remainingTone}" aria-label="旅程剩餘扣打">
         <div><strong>旅程剩餘扣打</strong><b>${travelMoney(summary.remaining, code)}</b></div>
         <small>總開銷扣打 ${travelMoney(summary.budget, code)} − 現金 ${travelMoney(summary.cash, code)} − 信用卡 ${travelMoney(summary.creditCard, code)}</small>
+      </section>
+
+      <section class="chart-panel travel-chart-panel" aria-label="旅程開銷分類圓餅圖">
+        <div class="chart-heading"><p class="eyebrow">旅遊總覽</p><span>分類占比・長按分類看明細</span></div>
+        <div class="chart-body">
+          <div class="expense-pie" role="img" aria-label="旅程分類圓餅圖" style="background:${pieBackground}">
+            <div><span>旅程開銷</span><strong>${travelMoney(chartExpenseTotal, code)}</strong></div>
+          </div>
+          <div class="chart-legend-wrap">
+            <ul class="chart-legend">${chartLegend || '<li class="empty-chart">新增旅遊開銷後會顯示分類占比</li>'}</ul>
+            <div class="chart-category-popover" id="travel-chart-category-popover" role="dialog" aria-label="旅遊分類開銷細項" hidden></div>
+          </div>
+        </div>
       </section>
 
       <section class="travel-settings-entry"><button type="button" id="travel-settings-button">旅程設定・修改扣打與已換現金 ›</button></section>
