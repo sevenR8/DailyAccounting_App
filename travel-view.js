@@ -31,9 +31,9 @@ const esunRateUrl = (code) =>
   `https://www.esunbank.com/zh-tw/personal/deposit/rate/forex/foreign-exchange-rates?currency=${encodeURIComponent(code)}`;
 function planRateStatus(bankQuote, fallbackRate, code, pending) {
   if (code === 'TWD') return '台幣旅程無須換匯。';
-  if (pending) return '正在取得玉山銀行即期賣出匯率…';
+  if (pending) return '正在取得玉山匯率…';
   const selected = bankQuote
-    ? { label: '玉山銀行即期賣出', rate: bankQuote.rate, updatedAt: bankQuote.quotedAt }
+    ? { label: '玉山匯率', rate: bankQuote.rate, updatedAt: bankQuote.quotedAt }
     : fallbackRate
       ? { label: '參考匯率（玉山暫不可用）', ...fallbackRate }
       : null;
@@ -51,30 +51,10 @@ function exchangeComparison(values, rate, pending = false) {
     values.cashCostTwd, values.exchangedCashAmount, rate.rate, values.currencyCode,
   );
   if (!compared) return '暫時無法試算換匯差額。';
-  return {
-    summary: `當前 NT$${money(values.cashCostTwd, 'TWD')} 可換 ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)}；`,
-    label: compared.difference > 0 ? `多換了 ${values.currencyCode} `
-      : compared.difference < 0 ? `少換了 ${values.currencyCode} ` : '換得金額相同。',
-    amount: compared.difference === 0 ? null
-      : money(Math.abs(compared.difference), values.currencyCode),
-  };
+  return `當前 ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)} = NT$${money(values.cashCostTwd, 'TWD')}`;
 }
 function renderExchangeComparison(target, comparison) {
-  if (typeof comparison === 'string') {
-    target.textContent = comparison;
-    return;
-  }
-  const summary = document.createElement('span');
-  summary.textContent = comparison.summary;
-  const lastLine = document.createElement('span');
-  lastLine.className = 'travel-exchange-difference';
-  lastLine.textContent = comparison.label;
-  if (comparison.amount !== null) {
-    const amount = document.createElement('strong');
-    amount.textContent = comparison.amount;
-    lastLine.append(amount, document.createTextNode('。'));
-  }
-  target.replaceChildren(summary, lastLine);
+  target.textContent = comparison;
 }
 
 function planFields(plan, prefix = 'travel', lockDatesAndCurrency = false) {
