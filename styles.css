@@ -2060,6 +2060,7 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 .travel-plan-form input,
 .travel-plan-form select,
 .travel-plan-form textarea {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   border: 1px solid #aebfd0;
@@ -2209,7 +2210,7 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 .travel-trip-list span { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 1.4rem; }
 @media (max-width: 520px) {
   .travel-home .summary-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .travel-form-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .travel-form-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .travel-form-pair input[type="date"] { padding-inline: 8px; font-size: 0.82rem; }
   .travel-entry { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px; }
 }

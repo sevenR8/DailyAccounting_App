@@ -92,13 +92,13 @@ function planFields(plan, prefix = 'travel', lockDatesAndCurrency = false) {
       <small id="${prefix}-budget-twd">（換算中）</small>
     </label>
     <div class="travel-form-pair">
-      <label>已提前換好的外幣現金<input name="exchangedCashAmount" type="number" min="0" step="any" inputmode="decimal" value="${plan?.exchanged_cash_amount || ''}" placeholder="沒有則留空" /></label>
-      <label>換這筆現金實際花的台幣<input name="cashCostTwd" type="number" min="0" step="any" inputmode="decimal" value="${plan?.cash_cost_twd || ''}" placeholder="沒有則留空" /></label>
+      <label>已換好的現金<input name="exchangedCashAmount" type="number" min="0" step="any" inputmode="decimal" value="${plan?.exchanged_cash_amount || ''}" placeholder="沒有則留空" /></label>
+      <label>兌換使用的台幣<input name="cashCostTwd" type="number" min="0" step="any" inputmode="decimal" value="${plan?.cash_cost_twd || ''}" placeholder="沒有則留空" /></label>
     </div>
     <p class="travel-rate-note travel-rate-announcement"><span id="${prefix}-rate-status">正在取得玉山銀行匯率…</span>
       <a id="${prefix}-bank-link" href="${esunRateUrl(plan?.currency_code || 'JPY')}" target="_blank" rel="noopener noreferrer">玉山牌告</a></p>
     <p class="travel-rate-note travel-bank-comparison" id="${prefix}-bank-comparison">填入換匯金額後顯示比較。</p>
-    <p class="travel-rate-note">已換現金按實際成本換算，其餘扣打按上方匯率估算；信用卡實際入帳匯率可能不同。</p>
+    <p class="travel-rate-note">已換現金按實際成本換算；其餘金額按上方匯率估算。</p>
     ${lockDatesAndCurrency ? '<p class="travel-rate-note">已有旅遊記帳，日期與幣別不可更改。</p>' : ''}`;
 }
 

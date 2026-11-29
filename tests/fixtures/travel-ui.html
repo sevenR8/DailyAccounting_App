@@ -30,10 +30,15 @@ document.querySelector('#travel-settings-button').click();
 const settings = document.querySelector('#travel-settings-form');
 const startDate = settings.elements.startsOn.getBoundingClientRect();
 const endDate = settings.elements.endsOn.getBoundingClientRect();
+const cashAmount = settings.elements.exchangedCashAmount.getBoundingClientRect();
+const cashTwd = settings.elements.cashCostTwd.getBoundingClientRect();
 const settingsContent = settings.closest('.dialog-content').getBoundingClientRect();
 result.datePairSameRow = Math.abs(startDate.top - endDate.top) < 2;
 result.datePairFits = startDate.left >= settingsContent.left
   && endDate.right <= settingsContent.right && endDate.right <= innerWidth;
+result.dateInputsDoNotTouch = endDate.left - startDate.right >= 8;
+result.datePairMatchesCashPair = Math.abs(startDate.width - cashAmount.width) < 1
+  && Math.abs(endDate.width - cashTwd.width) < 1;
 result.datePairGeometry = {startTop:startDate.top,endTop:endDate.top,
   startLeft:startDate.left,endRight:endDate.right,contentRight:settingsContent.right,viewport:innerWidth};
 settings.elements.budgetAmount.value = '94755';
