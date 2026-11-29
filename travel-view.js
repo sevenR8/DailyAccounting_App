@@ -375,8 +375,6 @@ export async function renderTravelTrip({
         <div><span>現金開銷</span><strong>${travelMoney(summary.cash, code)}</strong></div>
         <div><span>信用卡開銷</span><strong>${travelMoney(summary.creditCard, code)}</strong></div>
         <div><span>總開銷</span><strong>${travelMoney(summary.spent, code)}</strong><small>${convertedSpent}</small></div>
-        <div><span>本期固定開銷</span><strong>${travelMoney(0, code)}</strong></div>
-        <div><span>投資</span><strong>${travelMoney(0, code)}</strong></div>
       </section>
 
       <section class="travel-balance${remainingTone}" aria-label="旅程剩餘扣打">

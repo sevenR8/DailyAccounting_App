@@ -26,6 +26,8 @@ form.requestSubmit();
 await new Promise((resolve) => setTimeout(resolve, 30));
 result.savedRefund = saved?.isReimbursement === true && saved?.amount === 400;
 result.netCash = document.querySelector('.travel-summary div:nth-child(2) strong')?.textContent === 'JPY 1,100';
+result.hiddenTravelSummaryFields = ![...document.querySelectorAll('.travel-summary span')]
+  .some((item) => ['本期固定開銷', '投資'].includes(item.textContent.trim()));
 document.querySelector('#travel-settings-button').click();
 const settings = document.querySelector('#travel-settings-form');
 const startDate = settings.elements.startsOn.closest('.travel-date-control').getBoundingClientRect();
