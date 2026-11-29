@@ -1,6 +1,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getTravelReferenceRate, parseTravelAmountExpression, travelSummary, validateTravelPlan } from './travel-mode.js';
+import {
+  compareCashExchange, getEsunSpotSellRate, getTravelReferenceRate,
+  parseTravelAmountExpression, travelSummary, validateTravelPlan,
+} from './travel-mode.js';
+
+test('相同台幣按玉山即期賣出可換日幣，與實際換匯分開比較', () => {
+  assert.deepEqual(compareCashExchange(16215, 78755, 0.2087, 'JPY'), {
+    bankAmount: 77695, difference: 1060,
+  });
+  assert.equal(compareCashExchange(16215, 78755, 0, 'JPY'), null);
+});
+
+test('玉山報價讀取失敗時不會冒充其他來源的參考匯率', async () => {
+  const quote = await getEsunSpotSellRate('JPY', {
+    fetchImpl: async (url) => {
+      assert.equal(url, '/api/esun-rate?currency=JPY');
+      return { ok: true, json: async () => ({
+        currency: 'JPY', rate: 0.2087, kind: 'spot_sell',
+        quotedAt: '2026-11-30T02:35:20+08:00',
+      }) };
+    },
+  });
+  assert.equal(quote.rate, 0.2087);
+  assert.equal(await getEsunSpotSellRate('JPY', {
+    fetchImpl: async () => { throw new Error('offline'); },
+  }), null);
+});
 
 test('旅遊快速記帳可加總日幣整數與其他幣別小數', () => {
   assert.equal(parseTravelAmountExpression('350+50', 'JPY'), 400);

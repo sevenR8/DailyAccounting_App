@@ -32,6 +32,34 @@ export function currencyDigits(code) {
   return wholeUnitCurrencies.has(code) ? 0 : 2;
 }
 
+export function compareCashExchange(cashCostTwd, exchangedCashAmount, spotSellRate, currencyCode) {
+  const cost = Number(cashCostTwd);
+  const exchanged = Number(exchangedCashAmount);
+  const rate = Number(spotSellRate);
+  if (!Number.isFinite(cost) || cost <= 0 || !Number.isFinite(exchanged)
+    || exchanged <= 0 || !Number.isFinite(rate) || rate <= 0) return null;
+  const bankAmount = Math.round(cost / rate * 10 ** currencyDigits(currencyCode))
+    / 10 ** currencyDigits(currencyCode);
+  if (!Number.isFinite(bankAmount)) return null;
+  return { bankAmount, difference: Math.round((exchanged - bankAmount)
+    * 10 ** currencyDigits(currencyCode)) / 10 ** currencyDigits(currencyCode) };
+}
+
+export async function getEsunSpotSellRate(currencyCode, { fetchImpl = fetch } = {}) {
+  try {
+    const response = await fetchImpl('/api/esun-rate?currency=' + encodeURIComponent(currencyCode), {
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    const quote = await response.json();
+    return quote.currency === currencyCode && quote.kind === 'spot_sell'
+      && Number.isFinite(Number(quote.rate)) && Number(quote.rate) > 0
+      ? { rate: Number(quote.rate), quotedAt: quote.quotedAt } : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
 export function parseTravelAmountExpression(value, code) {
   const expression = String(value ?? '').replaceAll('＋', '+').replace(/\s+/g, '');
   const digits = currencyDigits(code);

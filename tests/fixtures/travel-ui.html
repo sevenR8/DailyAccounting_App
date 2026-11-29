@@ -1,5 +1,9 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../../styles.css"><style>html{color-scheme:dark}body{margin:0}#app{width:390px}.ledger-home.travel-home{width:390px}</style></head><body><div id="app"></div><script type="module">
 import { renderTravelTrip } from '../../travel-view.js';
+const nativeFetch = window.fetch;
+window.fetch = async (url, options) => String(url).startsWith('/api/esun-rate')
+  ? {ok:true,json:async()=>({currency:'JPY',rate:0.2087,kind:'spot_sell',quotedAt:'2026-11-30T02:35:20+08:00'})}
+  : nativeFetch(url, options);
 const app = document.querySelector('#app');
 const trip = {id:'preview-trip',ledger_id:'preview-ledger',name:'沖繩六天五夜',starts_on:'2026-01-01',ends_on:'2026-01-06',currency_code:'JPY',budget_amount:50000,exchanged_cash_amount:20000,cash_cost_twd:4000,reference_rate_twd:0.22,reference_rate_updated_at:'2026-01-01T00:00:00Z'};
 const entries = [{id:'one',trip_id:trip.id,ledger_id:trip.ledger_id,item_name:'拉麵',item_detail:'午餐',category_name:'飲食',amount:1500,payment_method:'cash',occurred_at_local:'2026-01-01T12:00:00'}];
@@ -20,5 +24,13 @@ form.requestSubmit();
 await new Promise((resolve) => setTimeout(resolve, 30));
 result.savedRefund = saved?.isReimbursement === true && saved?.amount === 400;
 result.netCash = document.querySelector('.travel-summary div:nth-child(2) strong')?.textContent === 'JPY 1,100';
+document.querySelector('#travel-settings-button').click();
+const settings = document.querySelector('#travel-settings-form');
+settings.elements.exchangedCashAmount.value = '78755';
+settings.elements.cashCostTwd.value = '16215';
+settings.elements.cashCostTwd.dispatchEvent(new Event('input',{bubbles:true}));
+await new Promise((resolve) => setTimeout(resolve, 30));
+result.bankComparison = document.querySelector('#travel-settings-bank-comparison')?.textContent.includes('JPY 77,695')
+  && document.querySelector('#travel-settings-bank-comparison')?.textContent.includes('多 JPY 1,060');
 document.body.setAttribute('data-check',JSON.stringify(result));
 </script></body></html>

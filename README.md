@@ -27,3 +27,5 @@ node --test *.test.js
 這組測試驗證首次登入佈建、重複登入、分析計算、資料庫連線契約，以及資料模型的權限契約。每次部署 Supabase 後，另依照 [個人帳本基礎驗收](docs/acceptance/foundation.md) 驗證 Google 登入與真實資料列權限。
 
 Windows 與 Chrome 可執行 `powershell -File tests/travel-ui-smoke.ps1`，檢查旅遊快速記帳的窄版日期欄位、常用紀錄帶入與收回款提交。
+
+旅程設定的換匯比較透過 `/api/esun-rate` 讀取玉山銀行的即期賣出牌告，以同一筆實際台幣成本試算可換的外幣，並與已換金額比較。牌告試算不改動旅程扣打或實際換匯成本；若銀行報價暫不可用，畫面顯示無法試算。
