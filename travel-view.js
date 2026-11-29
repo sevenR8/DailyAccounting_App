@@ -82,8 +82,8 @@ function planFields(plan, prefix = 'travel', lockDatesAndCurrency = false) {
   return `
     <label>旅程名稱<input name="name" type="text" maxlength="80" value="${escapeHtml(plan?.name || '')}" placeholder="例如 東京五日" required /></label>
     <div class="travel-form-pair">
-      <label>出發日期<input name="startsOn" type="date" value="${plan?.starts_on || today}" ${lockDatesAndCurrency ? 'readonly' : ''} required /></label>
-      <label>回國日期<input name="endsOn" type="date" value="${plan?.ends_on || dateAfter(today, 4)}" ${lockDatesAndCurrency ? 'readonly' : ''} required /></label>
+      <label>出發日期<span class="travel-date-control"><input name="startsOn" type="date" value="${plan?.starts_on || today}" ${lockDatesAndCurrency ? 'readonly' : ''} required /></span></label>
+      <label>回國日期<span class="travel-date-control"><input name="endsOn" type="date" value="${plan?.ends_on || dateAfter(today, 4)}" ${lockDatesAndCurrency ? 'readonly' : ''} required /></span></label>
     </div>
     <label>旅遊幣別<select name="${lockDatesAndCurrency ? 'currencyDisplay' : 'currencyCode'}" ${lockDatesAndCurrency ? 'disabled' : ''}>${currencyOptions(plan?.currency_code)}</select>
       ${lockDatesAndCurrency ? `<input type="hidden" name="currencyCode" value="${plan.currency_code}" />` : ''}</label>

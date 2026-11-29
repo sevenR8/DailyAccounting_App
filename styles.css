@@ -2182,7 +2182,7 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 .travel-plan-form label small { font-size: 0.75rem; font-weight: 500; color: #52758d; }
 .travel-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .travel-form-pair > label { min-width: 0; }
-.travel-plan-form input[type="date"] {
+.travel-date-control {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -2191,6 +2191,25 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   inline-size: 100%;
   min-inline-size: 0;
   max-inline-size: 100%;
+  overflow: hidden;
+  border: 1px solid #aebfd0;
+  border-radius: 11px;
+  padding: 11px 12px;
+  background: #f8fbff;
+}
+.travel-plan-form .travel-date-control input[type="date"] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
 }
 .travel-edit-actions { display: flex; justify-content: space-between; gap: 10px; }
 .travel-trip-list { display: grid; gap: 8px; }
@@ -2211,7 +2230,8 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 @media (max-width: 520px) {
   .travel-home .summary-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .travel-form-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .travel-form-pair input[type="date"] { padding-inline: 8px; font-size: 0.82rem; }
+  .travel-date-control { padding-inline: 12px; }
+  .travel-plan-form .travel-date-control input[type="date"] { font-size: 0.82rem; }
   .travel-entry { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px; }
 }
 @media (prefers-color-scheme: dark) {
@@ -2233,9 +2253,11 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   .travel-home .reimbursement-toggle { color: #c4d9e8; }
   .travel-home .reimbursement-toggle,
   .travel-home .expense-datetime-control,
-  .travel-home .travel-plan-form .expense-datetime-control { border-color: #52728a; }
+  .travel-home .travel-plan-form .expense-datetime-control,
+  .travel-home .travel-plan-form .travel-date-control { border-color: #52728a; }
   .travel-home .expense-datetime-control,
-  .travel-home .travel-plan-form .expense-datetime-control { background: #102231; }
+  .travel-home .travel-plan-form .expense-datetime-control,
+  .travel-home .travel-plan-form .travel-date-control { background: #102231; }
   .travel-home .expense-amount-control button {
     border-color: #52728a;
     background: #244c68;
