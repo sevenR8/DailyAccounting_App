@@ -1,9 +1,9 @@
-const CACHE_NAME = 'daily-ledger-shell-v161';
+const CACHE_NAME = 'daily-ledger-shell-v162';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=145',
-  './app.js?v=154',
+  './styles.css?v=146',
+  './app.js?v=155',
   './amount-expression.js?v=45',
   './expense-analysis.js?v=61',
   './annual-forecast.js?v=9',
@@ -12,7 +12,9 @@ const APP_SHELL = [
   './financial-summary.js?v=51',
   './daily-history.js?v=46',
   './accounting-period.js?v=46',
-  './supabase-adapter.js?v=87',
+  './supabase-adapter.js?v=88',
+  './travel-view.js?v=1',
+  './travel-mode.js?v=1',
   './config.js?v=1',
   './manifest.webmanifest',
   './icon.svg',
@@ -67,6 +69,8 @@ self.addEventListener('fetch', (event) => {
     '/daily-history.js',
     '/accounting-period.js',
     '/supabase-adapter.js',
+    '/travel-view.js',
+    '/travel-mode.js',
     '/config.js',
   ].some((path) => pathname.endsWith(path)))) {
     event.respondWith(shellCacheFirst(event.request));

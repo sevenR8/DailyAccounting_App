@@ -8,6 +8,52 @@ const response = (body, ok = true) => ({
   json: async () => body,
 });
 
+test('旅遊開銷只查指定旅程，新增紀錄不寫入日常開銷表', async () => {
+  const requests = [];
+  const connection = new SupabaseConnection({
+    supabaseUrl: 'https://example.supabase.co', supabaseAnonKey: 'public-key', accessToken: 'token',
+    fetchImpl: async (url, options) => {
+      requests.push({ url: new URL(url), options });
+      return response(options.method === 'POST'
+        ? [{ id: 'travel-entry-1', amount: 1000 }]
+        : [{ id: 'travel-entry-1', amount: 1000 }]);
+    },
+  });
+  const adapter = new SupabaseLedgerAdapter(connection);
+  await adapter.listTravelExpenses({ ledgerId: 'ledger-1', tripId: 'trip-1' });
+  await adapter.createTravelExpense({
+    ledgerId: 'ledger-1', tripId: 'trip-1', itemName: '晚餐',
+    categoryName: '飲食', amount: 1000, paymentMethod: 'credit_card',
+    occurredAtLocal: '2026-12-03T19:00',
+  });
+  assert.equal(requests[0].url.pathname, '/rest/v1/travel_expense_entries');
+  assert.equal(requests[0].url.searchParams.get('trip_id'), 'eq.trip-1');
+  assert.equal(requests[1].url.pathname, '/rest/v1/travel_expense_entries');
+  assert.equal(JSON.parse(requests[1].options.body).occurred_at_local, '2026-12-03T19:00');
+  assert.equal(JSON.parse(requests[1].options.body).payment_method, 'credit_card');
+});
+
+test('旅程設定保留實際換匯成本和自動參考匯率', async () => {
+  let body;
+  const connection = new SupabaseConnection({
+    supabaseUrl: 'https://example.supabase.co', supabaseAnonKey: 'public-key', accessToken: 'token',
+    fetchImpl: async (_url, options) => {
+      body = JSON.parse(options.body);
+      return response([{ id: 'trip-1' }]);
+    },
+  });
+  await new SupabaseLedgerAdapter(connection).createTravelTrip({
+    ledgerId: 'ledger-1', name: '東京', startsOn: '2026-12-01', endsOn: '2026-12-05',
+    currencyCode: 'JPY', budgetAmount: 50000, exchangedCashAmount: 20000,
+    cashCostTwd: 4000, referenceRateTwd: 0.206852,
+    referenceRateUpdatedAt: '2026-11-30T00:00:00.000Z',
+  });
+  assert.equal(body.budget_amount, 50000);
+  assert.equal(body.exchanged_cash_amount, 20000);
+  assert.equal(body.cash_cost_twd, 4000);
+  assert.equal(body.reference_rate_twd, 0.206852);
+});
+
 test('帳本連線以 Window 作為瀏覽器 fetch 的呼叫端', async () => {
   const browserFetch = function browserFetch() {
     if (this !== globalThis) {

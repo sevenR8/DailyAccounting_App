@@ -1,5 +1,6 @@
 import { LedgerModule } from './ledger-module.js?v=44';
 import { calculateDailyLivingBudget, calculateFinancialSummary, livingExpenseSpentTotal } from './financial-summary.js?v=51';
+import { openTravelManager, renderTravelTrip } from './travel-view.js?v=1';
 import { parseAmountExpression, parseSignedAmountExpression } from './amount-expression.js?v=45';
 import {
   buildExpenseTemplates,
@@ -38,7 +39,7 @@ import {
   startGoogleSignIn,
   SupabaseConnection,
   SupabaseLedgerAdapter,
-} from './supabase-adapter.js?v=87';
+} from './supabase-adapter.js?v=88';
 
 const app = document.querySelector('#app');
 const config = window.DAILY_LEDGER_CONFIG ?? {};
@@ -53,6 +54,25 @@ let ledgerViewSyncBaseline = 0;
 let modalBackgroundScrollY = 0;
 let activeLedgerViewData = null;
 let ledgerRenderGeneration = 0;
+const ACTIVE_TRAVEL_STORAGE_KEY = 'daily-ledger-active-travel-trip';
+
+function setTravelBrowserTheme(isTravel) {
+  document.documentElement.classList.toggle('is-travel-mode', isTravel);
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    const dark = meta.media.includes('dark');
+    meta.content = isTravel
+      ? (dark ? '#0c1824' : '#eaf1f8')
+      : (dark ? '#101812' : '#f7f8f3');
+  });
+}
+
+function readActiveTravelTrip() {
+  try {
+    return JSON.parse(window.localStorage.getItem(ACTIVE_TRAVEL_STORAGE_KEY) || 'null');
+  } catch (_error) {
+    return null;
+  }
+}
 
 function setModalBackgroundLocked(isLocked, { force = false } = {}) {
   const root = document.documentElement;
@@ -796,6 +816,33 @@ async function loadLedgerViewData(ledger, expenseAdapter, selectedStartsOn = nul
   };
 }
 
+async function enterTravelMode(ledger, user, expenseAdapter, tripId) {
+  cleanupLedgerView();
+  cleanupLedgerView = () => {};
+  window.localStorage.setItem(ACTIVE_TRAVEL_STORAGE_KEY, JSON.stringify({ ledgerId: ledger.id, tripId }));
+  setTravelBrowserTheme(true);
+  try {
+    await renderTravelTrip({
+      app, ledger, user, adapter: expenseAdapter, tripId,
+      onEnter: (nextTripId) => enterTravelMode(ledger, user, expenseAdapter, nextTripId),
+      onExit: async () => {
+        window.localStorage.removeItem(ACTIVE_TRAVEL_STORAGE_KEY);
+        setTravelBrowserTheme(false);
+        setModalBackgroundLocked(false, { force: true });
+        await renderLedger(ledger, user, expenseAdapter);
+      },
+      onModalChange: setModalBackgroundLocked,
+    });
+  } catch (error) {
+    window.localStorage.removeItem(ACTIVE_TRAVEL_STORAGE_KEY);
+    setTravelBrowserTheme(false);
+    setModalBackgroundLocked(false, { force: true });
+    await renderLedger(ledger, user, expenseAdapter);
+    const status = document.querySelector('#expense-status');
+    if (status) status.textContent = error.message || '無法開啟旅遊帳本。';
+  }
+}
+
 async function renderLedger(
   ledger,
   user,
@@ -1192,6 +1239,11 @@ async function renderLedger(
           <div><p class="eyebrow">帳本偏好</p><h2>設定</h2></div>
           <button class="dialog-close" type="button" data-action="close-dialog" aria-label="關閉">×</button>
         </div>
+        <section class="settings-section settings-collapsible-section">
+          <button class="travel-mode-settings-link" type="button" data-action="open-travel-manager">
+            <strong>出國模式</strong><small>建立旅程、設定扣打或查看過去旅遊開銷</small><span aria-hidden="true">›</span>
+          </button>
+        </section>
         ${isLedgerOwner ? `
           <section class="settings-section settings-collapsible-section">
             <details class="settings-collapsible" data-settings-section="cycle" ${existingSettingsSection === 'cycle' ? 'open' : ''}>
@@ -2676,6 +2728,8 @@ async function renderLedger(
 
   document.querySelector('#sign-out').addEventListener('click', () => {
     window.localStorage.removeItem('daily-ledger-session');
+    window.localStorage.removeItem(ACTIVE_TRAVEL_STORAGE_KEY);
+    setTravelBrowserTheme(false);
     clearCachedLedgerView();
     renderSignIn();
   });
@@ -3024,6 +3078,15 @@ async function renderLedger(
     const userMenu = document.querySelector('.user-menu');
     if (userMenu) userMenu.open = false;
     openDialog('ledger-settings-dialog');
+  });
+  document.querySelector('[data-action="open-travel-manager"]')?.addEventListener('click', async () => {
+    document.querySelector('#ledger-settings-dialog')?.close();
+    setModalBackgroundLocked(false, { force: true });
+    await openTravelManager({
+      app, ledger, adapter: expenseAdapter,
+      onEnter: (tripId) => enterTravelMode(ledger, user, expenseAdapter, tripId),
+      onModalChange: setModalBackgroundLocked,
+    });
   });
 
   document.querySelector('#cycle-settings-form')?.addEventListener('submit', async (event) => {
@@ -4088,6 +4151,8 @@ async function bootstrap() {
   }
 
   const cachedLedgerView = readCachedLedgerView(storedSession);
+  const activeTravelSelection = readActiveTravelTrip();
+  if (activeTravelSelection) setTravelBrowserTheme(true);
   const connection = new SupabaseConnection({
     supabaseUrl: config.supabaseUrl,
     supabaseAnonKey: config.supabaseAnonKey,
@@ -4099,12 +4164,12 @@ async function bootstrap() {
   });
   const expenseAdapter = new SupabaseLedgerAdapter(connection);
 
-  const cachedSnapshotRendered = renderCachedLedgerSnapshot(cachedLedgerView);
+  const cachedSnapshotRendered = activeTravelSelection ? false : renderCachedLedgerSnapshot(cachedLedgerView);
   if (cachedSnapshotRendered) {
     // 先讓瀏覽器繪製上一個完整畫面，再在背景同步最新資料。
     ledgerViewSyncBaseline = ledgerViewInteractionVersion;
     await new Promise((resolve) => window.requestAnimationFrame(resolve));
-  } else if (cachedLedgerView) {
+  } else if (cachedLedgerView && !activeTravelSelection) {
     await renderLedger(
       cachedLedgerView.ledger,
       cachedLedgerView.user,
@@ -4144,6 +4209,19 @@ async function bootstrap() {
       userId: user.id,
       displayName: user.user_metadata?.full_name || user.email?.split('@')[0],
     });
+    if (activeTravelSelection && activeTravelSelection.ledgerId !== ledger.id) {
+      window.localStorage.removeItem(ACTIVE_TRAVEL_STORAGE_KEY);
+      setTravelBrowserTheme(false);
+    }
+    if (activeTravelSelection?.ledgerId === ledger.id && activeTravelSelection.tripId) {
+      try {
+        await enterTravelMode(ledger, user, expenseAdapter, activeTravelSelection.tripId);
+        return;
+      } catch (_error) {
+        window.localStorage.removeItem(ACTIVE_TRAVEL_STORAGE_KEY);
+        setTravelBrowserTheme(false);
+      }
+    }
     const freshViewData = await loadLedgerViewData(ledger, expenseAdapter);
 
     if (!cachedLedgerView) {

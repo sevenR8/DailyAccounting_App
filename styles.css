@@ -2006,3 +2006,186 @@ input[type="datetime-local"] {
   .nature-balance { background: #363c35; }
   .analysis-comparison-section blockquote { background: #303821; color: #edf4ce; }
 }
+
+/* 旅遊帳本：獨立藍色畫面，日常帳本的配色不受影響。 */
+.travel-mode-settings-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  gap: 4px 12px;
+  border: 0;
+  padding: 12px 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.travel-mode-settings-link strong { font-size: 1rem; }
+.travel-mode-settings-link small { color: #66776a; font-size: 0.78rem; }
+.travel-mode-settings-link span { grid-column: 2; grid-row: 1 / 3; align-self: center; color: #537b9a; font-size: 1.5rem; }
+html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { background: #eaf1f8; }
+.ledger-home.travel-home {
+  display: grid;
+  width: min(100%, 780px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+  gap: 16px;
+  color: #17334b;
+  background: #eaf1f8;
+}
+.travel-home > * { grid-area: auto; order: initial; }
+.travel-home .top-bar { justify-content: space-between; flex-wrap: wrap; }
+.travel-top-bar > div { flex: 1 1 100%; }
+.travel-top-bar h1 { margin: 4px 0; font-size: clamp(1.5rem, 5vw, 2rem); }
+.travel-top-bar small { color: #5d7288; }
+.travel-home .eyebrow, .travel-manager-dialog .eyebrow { color: #417faf; }
+.travel-header-button,
+.travel-settings-entry button {
+  border: 1px solid #a4bed1;
+  border-radius: 12px;
+  padding: 9px 13px;
+  background: #d8e8f4;
+  color: #1d557d;
+  font-weight: 800;
+}
+.travel-home .quick-entry-panel,
+.travel-home .history-panel,
+.travel-home .summary-panel {
+  border: 1px solid #c7d9e7;
+  background: #f8fbfe;
+  box-shadow: 0 10px 28px rgb(31 73 107 / 8%);
+}
+.travel-home .quick-entry-panel { display: grid; }
+.travel-home .expense-form input:not([type="radio"]),
+.travel-home .expense-form select,
+.travel-plan-form input,
+.travel-plan-form select,
+.travel-plan-form textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #aebfd0;
+  border-radius: 11px;
+  padding: 11px 12px;
+  background: #f8fbff;
+  color: #17334b;
+  font: inherit;
+}
+.travel-home .expense-form fieldset { border-color: #aebfd0; }
+.travel-home input[type="radio"] { accent-color: #317eae; }
+.travel-home .small-primary-button,
+.travel-manager-dialog .small-primary-button { background: #256c9c; color: white; }
+.travel-home .daily-living-budget {
+  width: 100%;
+  border: 1px solid #b8d4e7;
+  background: #dceef9;
+  color: #214e71;
+}
+.travel-home .daily-living-budget small { color: #587990; }
+.travel-home .daily-living-budget.is-over-budget,
+.travel-home .travel-balance.is-over-budget { background: #f8e6e5; color: #a0443c; }
+.travel-home .summary-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.travel-home .summary-panel div { min-width: 0; }
+.travel-home .summary-panel span { color: #617f95; }
+.travel-home .summary-panel strong { overflow-wrap: anywhere; }
+.travel-home .summary-panel small { color: #67879d; font-size: 0.72rem; }
+.travel-section-heading { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.travel-section-heading h2 { margin: 0; }
+.travel-section-heading small, .travel-empty { color: #68839a; }
+.travel-day-group { border-top: 1px solid #d0e0ed; }
+.travel-day-group summary { display: flex; justify-content: space-between; gap: 8px; padding: 12px 2px; cursor: pointer; }
+.travel-day-group summary span { color: #6a8599; font-size: 0.78rem; }
+.travel-entry {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #e1eaf1;
+  padding: 13px 2px;
+  background: transparent;
+  color: #234660;
+  text-align: left;
+}
+.travel-entry time, .travel-entry small { color: #718b9c; font-size: 0.75rem; }
+.travel-entry span { display: grid; gap: 3px; min-width: 0; }
+.travel-entry strong { overflow-wrap: anywhere; }
+.travel-entry b { white-space: nowrap; font-size: 0.9rem; }
+.travel-balance {
+  display: grid;
+  gap: 9px;
+  border-radius: 20px;
+  padding: 17px 20px;
+  background: #cfe5f5;
+  color: #184b70;
+}
+.travel-balance > div { display: flex; justify-content: space-between; gap: 8px; }
+.travel-balance b { font-size: 1.2rem; }
+.travel-balance small { color: #5e7b90; line-height: 1.5; }
+.travel-settings-entry button { width: 100%; text-align: left; }
+.travel-rate-source, .travel-rate-note, .travel-intro { color: #607d91; font-size: 0.77rem; line-height: 1.55; }
+.travel-rate-source { margin: 0; text-align: center; }
+.travel-rate-note { margin: 0; }
+.travel-rate-source a, .travel-rate-note a { color: #397ead; }
+.travel-manager-dialog,
+.travel-home .finance-dialog { background: #f5faff; color: #17334b; }
+.travel-manager-dialog h3 { margin: 0; }
+.travel-plan-form { display: grid; gap: 12px; }
+.travel-plan-form label { display: grid; gap: 6px; min-width: 0; font-size: 0.85rem; font-weight: 800; }
+.travel-plan-form label small { font-size: 0.75rem; font-weight: 500; color: #52758d; }
+.travel-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.travel-edit-actions { display: flex; justify-content: space-between; gap: 10px; }
+.travel-trip-list { display: grid; gap: 8px; }
+.travel-trip-list button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  width: 100%;
+  border: 1px solid #bfd4e4;
+  border-radius: 12px;
+  padding: 11px;
+  background: #e9f3fa;
+  color: #1e4e70;
+  text-align: left;
+}
+.travel-trip-list small { grid-column: 1; color: #648096; }
+.travel-trip-list span { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 1.4rem; }
+@media (max-width: 520px) {
+  .travel-home .summary-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .travel-form-pair { grid-template-columns: 1fr; }
+  .travel-entry { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px; }
+}
+@media (prefers-color-scheme: dark) {
+  html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { background: #0c1824; }
+  .ledger-home.travel-home { background: #0c1824; color: #e5f1fa; }
+  .travel-top-bar small { color: #9bb8cb; }
+  .travel-home .quick-entry-panel,
+  .travel-home .history-panel,
+  .travel-home .summary-panel,
+  .travel-manager-dialog,
+  .travel-home .finance-dialog { border-color: #355a73; background: #152b3d; color: #e5f1fa; box-shadow: none; }
+  .travel-home .expense-form input:not([type="radio"]),
+  .travel-home .expense-form select,
+  .travel-plan-form input,
+  .travel-plan-form select,
+  .travel-plan-form textarea { border-color: #52728a; background: #102231; color: #e5f1fa; }
+  .travel-home .expense-form fieldset { border-color: #52728a; }
+  .travel-home .daily-living-budget,
+  .travel-balance { border-color: #355d79; background: #204059; color: #eaf4fa; }
+  .travel-home .daily-living-budget small,
+  .travel-balance small,
+  .travel-home .summary-panel span,
+  .travel-home .summary-panel small,
+  .travel-rate-source,
+  .travel-rate-note,
+  .travel-intro,
+  .travel-section-heading small,
+  .travel-empty { color: #a8c4d6; }
+  .travel-day-group, .travel-entry { border-color: #355367; }
+  .travel-day-group summary span, .travel-entry time, .travel-entry small { color: #9bb7ca; }
+  .travel-entry { color: #e8f2f9; }
+  .travel-header-button, .travel-settings-entry button,
+  .travel-trip-list button { border-color: #426e8a; background: #21435e; color: #d4ecfa; }
+  .travel-trip-list small { color: #aac6d8; }
+  .travel-home .daily-living-budget.is-over-budget,
+  .travel-home .travel-balance.is-over-budget { background: #4b303b; color: #ffd1ce; }
+}

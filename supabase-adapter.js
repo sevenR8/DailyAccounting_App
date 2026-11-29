@@ -489,6 +489,136 @@ export class SupabaseLedgerAdapter {
     }
   }
 
+  async listTravelTrips(ledgerId) {
+    const query = new URLSearchParams({
+      select: 'id,ledger_id,name,starts_on,ends_on,currency_code,budget_amount,exchanged_cash_amount,cash_cost_twd,reference_rate_twd,reference_rate_updated_at,created_by',
+      ledger_id: `eq.${ledgerId}`,
+      order: 'starts_on.desc',
+    });
+    const response = await this.connection.request(`/rest/v1/travel_trips?${query}`);
+    if (!response.ok) throw new Error('出國模式尚未啟用，請先執行 supabase-0017-travel-mode.sql。');
+    return response.json();
+  }
+
+  async createTravelTrip({ ledgerId, name, startsOn, endsOn, currencyCode, budgetAmount,
+    exchangedCashAmount, cashCostTwd, referenceRateTwd = null, referenceRateUpdatedAt = null }) {
+    const response = await this.connection.request('/rest/v1/travel_trips', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        ledger_id: ledgerId, name, starts_on: startsOn, ends_on: endsOn,
+        currency_code: currencyCode, budget_amount: budgetAmount,
+        exchanged_cash_amount: exchangedCashAmount, cash_cost_twd: cashCostTwd,
+        reference_rate_twd: referenceRateTwd,
+        reference_rate_updated_at: referenceRateUpdatedAt,
+      }),
+    });
+    if (!response.ok) throw new Error('無法建立旅程，請確認日期、扣打與網路連線。');
+    const [trip] = await response.json();
+    return trip;
+  }
+
+  async updateTravelTrip({ ledgerId, tripId, name, startsOn, endsOn, currencyCode,
+    budgetAmount, exchangedCashAmount, cashCostTwd,
+    referenceRateTwd = null, referenceRateUpdatedAt = null }) {
+    const query = new URLSearchParams({ id: `eq.${tripId}`, ledger_id: `eq.${ledgerId}` });
+    const response = await this.connection.request(`/rest/v1/travel_trips?${query}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        name, starts_on: startsOn, ends_on: endsOn, currency_code: currencyCode,
+        budget_amount: budgetAmount, exchanged_cash_amount: exchangedCashAmount,
+        cash_cost_twd: cashCostTwd, reference_rate_twd: referenceRateTwd,
+        reference_rate_updated_at: referenceRateUpdatedAt,
+      }),
+    });
+    if (!response.ok) throw new Error('無法更新旅程設定，請確認已有記帳的日期仍在旅程內。');
+    const [trip] = await response.json();
+    if (!trip) throw new Error('找不到可修改的旅程。');
+    return trip;
+  }
+
+  async updateTravelTripRate({ ledgerId, tripId, rate, updatedAt }) {
+    const query = new URLSearchParams({ id: `eq.${tripId}`, ledger_id: `eq.${ledgerId}` });
+    const response = await this.connection.request(`/rest/v1/travel_trips?${query}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        reference_rate_twd: rate, reference_rate_updated_at: updatedAt,
+      }),
+    });
+    if (!response.ok) throw new Error('無法同步旅遊參考匯率。');
+    const [trip] = await response.json();
+    return trip;
+  }
+
+  async deleteTravelTrip({ ledgerId, tripId }) {
+    const query = new URLSearchParams({ id: `eq.${tripId}`, ledger_id: `eq.${ledgerId}` });
+    const response = await this.connection.request(`/rest/v1/travel_trips?${query}`, {
+      method: 'DELETE', headers: { Prefer: 'return=representation' },
+    });
+    if (!response.ok) throw new Error('無法刪除旅程。');
+    const deleted = await response.json();
+    if (deleted.length !== 1) throw new Error('找不到可刪除的旅程。');
+  }
+
+  async listTravelExpenses({ ledgerId, tripId }) {
+    const query = new URLSearchParams({
+      select: 'id,trip_id,ledger_id,item_name,item_detail,category_name,amount,payment_method,occurred_at_local,recorder_member_id',
+      ledger_id: `eq.${ledgerId}`, trip_id: `eq.${tripId}`,
+      order: 'occurred_at_local.desc',
+    });
+    const response = await this.connection.request(`/rest/v1/travel_expense_entries?${query}`);
+    if (!response.ok) throw new Error('無法讀取旅遊開銷。');
+    return response.json();
+  }
+
+  async createTravelExpense({ ledgerId, tripId, itemName, itemDetail = '', categoryName,
+    amount, paymentMethod, occurredAtLocal }) {
+    const response = await this.connection.request('/rest/v1/travel_expense_entries', {
+      method: 'POST', headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        ledger_id: ledgerId, trip_id: tripId, item_name: itemName,
+        item_detail: itemDetail || null, category_name: categoryName,
+        amount, payment_method: paymentMethod, occurred_at_local: occurredAtLocal,
+      }),
+    });
+    if (!response.ok) throw new Error('無法儲存旅遊開銷，日期須在旅程期間內。');
+    const [entry] = await response.json();
+    return entry;
+  }
+
+  async updateTravelExpense({ ledgerId, tripId, entryId, itemName, itemDetail = '',
+    categoryName, amount, paymentMethod, occurredAtLocal }) {
+    const query = new URLSearchParams({
+      id: `eq.${entryId}`, ledger_id: `eq.${ledgerId}`, trip_id: `eq.${tripId}`,
+    });
+    const response = await this.connection.request(`/rest/v1/travel_expense_entries?${query}`, {
+      method: 'PATCH', headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        item_name: itemName, item_detail: itemDetail || null,
+        category_name: categoryName, amount, payment_method: paymentMethod,
+        occurred_at_local: occurredAtLocal,
+      }),
+    });
+    if (!response.ok) throw new Error('無法更新旅遊開銷，日期須在旅程期間內。');
+    const [entry] = await response.json();
+    if (!entry) throw new Error('找不到可修改的旅遊開銷。');
+    return entry;
+  }
+
+  async deleteTravelExpense({ ledgerId, tripId, entryId }) {
+    const query = new URLSearchParams({
+      id: `eq.${entryId}`, ledger_id: `eq.${ledgerId}`, trip_id: `eq.${tripId}`,
+    });
+    const response = await this.connection.request(`/rest/v1/travel_expense_entries?${query}`, {
+      method: 'DELETE', headers: { Prefer: 'return=representation' },
+    });
+    if (!response.ok) throw new Error('無法刪除旅遊開銷。');
+    const deleted = await response.json();
+    if (deleted.length !== 1) throw new Error('找不到可刪除的旅遊開銷。');
+  }
+
   async listExpenseAdvances(ledgerId) {
     const parameters = new URLSearchParams({
       select: 'id,expense_entry_id,debtor_name,amount,expected_on,created_at,expense_entries(id,category_id,item_name,amount,payment_method,occurred_at),advance_repayments(id,amount,receipt_method,received_at,created_at)',

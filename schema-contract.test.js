@@ -42,6 +42,10 @@ const cardBillInvestmentMigration = await readFile(
   new URL('./supabase-0016-card-bill-investment.sql', import.meta.url),
   'utf8',
 );
+const travelMigration = await readFile(
+  new URL('./supabase-0017-travel-mode.sql', import.meta.url),
+  'utf8',
+);
 
 test('資料模型保留開銷的記錄者、可選付款者與同帳本外鍵', () => {
   assert.match(migration, /create table public\.expense_entries/i);
@@ -152,4 +156,15 @@ test('每期帳單投資金額不能超過實際帳單，舊週期維持零元�
   assert.match(cardBillInvestmentMigration, /previous_card_investment_amount integer not null default 0/i);
   assert.match(cardBillInvestmentMigration, /previous_card_investment_amount >= 0/i);
   assert.match(cardBillInvestmentMigration, /previous_card_investment_amount <= coalesce\(previous_card_bill_amount, 0\)/i);
+});
+
+test('旅程與旅遊開銷獨立保存，並用帳本成員權限限制跨帳號讀寫', () => {
+  assert.match(travelMigration, /create table if not exists public\.travel_trips/i);
+  assert.match(travelMigration, /create table if not exists public\.travel_expense_entries/i);
+  assert.match(travelMigration, /foreign key \(ledger_id, trip_id\) references public\.travel_trips/i);
+  assert.match(travelMigration, /alter table public\.travel_trips enable row level security/i);
+  assert.match(travelMigration, /alter table public\.travel_expense_entries enable row level security/i);
+  assert.match(travelMigration, /with check \(public\.is_ledger_member\(ledger_id\) and recorder_member_id = auth\.uid\(\)\)/i);
+  assert.match(travelMigration, /occurred_at_local::date/i);
+  assert.doesNotMatch(travelMigration, /alter table public\.expense_entries/i);
 });
