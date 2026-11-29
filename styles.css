@@ -1499,7 +1499,7 @@ input[type="datetime-local"] {
 /* 歷史開銷搜尋 */
 .expense-search-page { display: none; }
 .ledger-home[data-mobile-view="search"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "search"; }
-.ledger-home[data-mobile-view="search"] > :not(.top-bar):not(.expense-search-page):not(.mobile-bottom-nav):not(.search-expense-dialog):not(.search-expense-edit-dialog) { display: none !important; }
+.ledger-home[data-mobile-view="search"] > :not(.top-bar):not(.expense-search-page):not(.mobile-bottom-nav):not(.search-expense-dialog):not(.search-expense-edit-dialog):not(.travel-edit-dialog) { display: none !important; }
 .ledger-home[data-mobile-view="search"] > .expense-search-page {
   grid-area: search;
   display: grid;
@@ -2072,6 +2072,27 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 .travel-home .chart-category-popover-heading strong { color: #286b98; }
 .travel-home .chart-category-popover-empty { color: #648096; }
 .travel-home .expense-pie::after { background: #f8fbfe; }
+.travel-home .history-search-button { background: #d8e8f4; color: #1d557d; }
+.travel-home .history-search-button:hover,
+.travel-home .history-search-button:focus-visible { background: #c9e0f0; }
+.travel-home .history-limit-control { color: #52758d; }
+.travel-home .history-limit-control select { border-color: #aebfd0; background: #eaf3fa; color: #234660; }
+.travel-home[data-mobile-view="search"] > .expense-search-page {
+  border-color: #c7d9e7;
+  background: #f5faff;
+  color: #17334b;
+}
+.travel-home .expense-search-back { border-color: #a4bed1; background: #d8e8f4; color: #1d557d; }
+.travel-home .expense-search-back:hover,
+.travel-home .expense-search-back:focus-visible { background: #c9e0f0; }
+.travel-home .expense-search-result { border-color: #d4e1eb; }
+.travel-home .expense-search-result:hover,
+.travel-home .expense-search-result:focus-visible { background: #e8f2f9; }
+.travel-home .expense-search-result svg { stroke: #52758d; }
+.travel-home .expense-search-result b { color: #4e90bb; }
+.travel-home .expense-search-form { border-color: #aebfd0; background: rgb(245 250 255 / 96%); }
+.travel-home .expense-search-form > svg { stroke: #52758d; }
+.travel-home .expense-search-clear { background: #dceaf4; color: #315d7a; }
 .travel-home .expense-form input:not([type="radio"]):not([type="checkbox"]),
 .travel-home .expense-form select,
 .travel-plan-form input,
@@ -2327,6 +2348,26 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   .travel-home .chart-category-popover-heading strong { color: #83c5ed; }
   .travel-home .chart-category-popover-empty { color: #a8c4d6; }
   .travel-home .expense-pie::after { background: #152b3d; }
+  .travel-home .history-search-button { background: #21435e; color: #d4ecfa; }
+  .travel-home .history-search-button:hover,
+  .travel-home .history-search-button:focus-visible { background: #2c5675; }
+  .travel-home .history-limit-control { color: #a9c2d2; }
+  .travel-home .history-limit-control select { border-color: #42647c; background: #102231; color: #e5f1fa; }
+  .travel-home[data-mobile-view="search"] > .expense-search-page { border-color: #355a73; background: #152b3d; color: #e5f1fa; }
+  .travel-home .expense-search-back { border-color: #426e8a; background: #21435e; color: #d4ecfa; }
+  .travel-home .expense-search-back:hover,
+  .travel-home .expense-search-back:focus-visible { background: #2c5675; }
+  .travel-home .expense-search-result { border-color: #355367; color: #e5f1fa; }
+  .travel-home .expense-search-result:hover,
+  .travel-home .expense-search-result:focus-visible { background: #1b3a50; }
+  .travel-home .expense-search-result svg { stroke: #a9c2d2; }
+  .travel-home .expense-search-result small { color: #a9c2d2; }
+  .travel-home .expense-search-result b { color: #83c5ed; }
+  .travel-home .expense-search-form { border-color: #42647c; background: rgb(16 34 49 / 96%); }
+  .travel-home .expense-search-form > svg { stroke: #a9c2d2; }
+  .travel-home .expense-search-form input { color: #e5f1fa; }
+  .travel-home .expense-search-form input::placeholder { color: #9bb8cb; }
+  .travel-home .expense-search-clear { background: #244c68; color: #e1f2fc; }
   .travel-home .daily-living-budget small,
   .travel-balance small,
   .travel-home .summary-panel span,

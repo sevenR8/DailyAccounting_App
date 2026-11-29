@@ -266,6 +266,13 @@ export async function renderTravelTrip({
   const entries = preloadedEntries ?? await adapter.listTravelExpenses({ ledgerId: ledger.id, tripId });
   const summary = travelSummary(trip, entries);
   const code = trip.currency_code;
+  const existingSearchKeyword = app.querySelector('#travel-expense-search-input')?.value.trim() || '';
+  const preserveSearchView = app.querySelector('.travel-home')?.dataset.mobileView === 'search';
+  const historyDisplayLimitKey = `daily-ledger-travel-history-display-limit:${trip.id}`;
+  const historyDisplayLimitOptions = ['5', '10', '15', 'all'];
+  const storedHistoryDisplayLimit = window.localStorage.getItem(historyDisplayLimitKey);
+  const historyDisplayLimit = historyDisplayLimitOptions.includes(storedHistoryDisplayLimit)
+    ? storedHistoryDisplayLimit : '5';
   const chartColors = [
     '#e07a45', '#3f9ee8', '#e94c64', '#79bf5a',
     '#a274d6', '#e6b83f', '#2db7a3', '#6c72e8',
@@ -335,7 +342,7 @@ export async function renderTravelTrip({
     if (!historyByDay.has(date)) historyByDay.set(date, []);
     historyByDay.get(date).push(entry);
   });
-  const history = [...historyByDay].map(([date, dayEntries]) => {
+  const history = [...historyByDay].map(([date, dayEntries], dayIndex) => {
     const signedAmount = (entry) => (entry.is_reimbursement ? -1 : 1) * Number(entry.amount || 0);
     const dayTotal = dayEntries.reduce((total, entry) => total + signedAmount(entry), 0);
     const cashTotal = dayEntries.filter((entry) => entry.payment_method === 'cash')
@@ -345,7 +352,7 @@ export async function renderTravelTrip({
     const weekday = new Intl.DateTimeFormat('zh-TW', {
       timeZone: 'Asia/Taipei', weekday: 'short',
     }).format(new Date(`${date}T12:00:00+08:00`));
-    return `<details class="day-expense-group travel-day-group">
+    return `<details class="day-expense-group travel-day-group" data-travel-history-index="${dayIndex}" ${historyDisplayLimit !== 'all' && dayIndex >= Number(historyDisplayLimit) ? 'hidden' : ''}>
       <summary class="day-expense-summary">
         <span class="day-summary-date">
           <time datetime="${escapeHtml(date)}">${escapeHtml(date.replaceAll('-', '/'))}</time>
@@ -438,8 +445,47 @@ export async function renderTravelTrip({
       </section>
 
       <section class="history-panel travel-history" aria-label="旅遊開銷紀錄">
-        <div class="travel-section-heading"><h2>開銷紀錄</h2><small>只顯示這趟旅程</small></div>
-        ${history || '<p class="travel-empty">這趟旅程尚未記帳。</p>'}
+        <div class="history-heading travel-history-heading">
+          <p class="eyebrow">開銷紀錄</p>
+          <button class="history-search-button" type="button" id="open-travel-expense-search" aria-label="搜尋這趟旅程的開銷">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5" /><path d="m16 16 4.2 4.2" /></svg>
+            <span>搜尋</span>
+          </button>
+          <label class="history-limit-control">顯示
+            <select id="travel-history-display-limit" aria-label="顯示最近幾天的旅遊開銷紀錄">
+              <option value="5" ${historyDisplayLimit === '5' ? 'selected' : ''}>最近 5 天</option>
+              <option value="10" ${historyDisplayLimit === '10' ? 'selected' : ''}>最近 10 天</option>
+              <option value="15" ${historyDisplayLimit === '15' ? 'selected' : ''}>最近 15 天</option>
+              <option value="all" ${historyDisplayLimit === 'all' ? 'selected' : ''}>全部</option>
+            </select>
+          </label>
+        </div>
+        <div class="history-list" id="travel-history-list">
+          ${history || '<p class="travel-empty">這趟旅程尚未記帳。</p>'}
+        </div>
+      </section>
+
+      <section class="expense-search-page travel-expense-search-page" id="travel-expense-search-page" aria-label="搜尋這趟旅程的開銷">
+        <header class="expense-search-heading">
+          <button class="expense-search-back" type="button" id="close-travel-expense-search" aria-label="返回開銷紀錄">‹</button>
+          <div>
+            <p class="eyebrow">${escapeHtml(trip.name)}</p>
+            <h1>搜尋開銷</h1>
+            <p>搜尋這趟旅程的項目名稱或細項。</p>
+          </div>
+        </header>
+        <section class="expense-search-results-section" aria-labelledby="travel-expense-search-results-title">
+          <p class="expense-search-results-title" id="travel-expense-search-results-title">結果</p>
+          <div class="expense-search-results" id="travel-expense-search-results" aria-live="polite">
+            <p class="expense-search-empty">輸入關鍵字開始搜尋，例如「晚餐」。</p>
+          </div>
+        </section>
+        <form class="expense-search-form" id="travel-expense-search-form" role="search">
+          <label class="sr-only" for="travel-expense-search-input">搜尋這趟旅程的開銷</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5" /><path d="m16 16 4.2 4.2" /></svg>
+          <input id="travel-expense-search-input" type="search" name="keyword" autocomplete="off" enterkeyhint="search" placeholder="搜尋項目名稱或細項" />
+          <button class="expense-search-clear" type="button" id="clear-travel-expense-search" aria-label="清除搜尋關鍵字" hidden>×</button>
+        </form>
       </section>
 
       <section class="summary-panel travel-summary" aria-label="旅程帳務摘要">
@@ -783,8 +829,7 @@ export async function renderTravelTrip({
   const editForm = app.querySelector('#travel-edit-form');
   const editStatus = editForm.querySelector('.form-status');
   const findSelectedEntry = () => entries.find((entry) => entry.id === editForm.elements.entryId.value);
-  app.querySelectorAll('[data-edit-travel-entry]').forEach((button) => button.addEventListener('click', () => {
-    const entry = entries.find((item) => item.id === button.dataset.editTravelEntry);
+  const openTravelEntryEditor = (entry) => {
     if (!entry) return;
     editForm.elements.entryId.value = entry.id;
     editForm.elements.itemName.value = entry.item_name;
@@ -800,7 +845,102 @@ export async function renderTravelTrip({
     editForm.elements.isReimbursement.checked = entry.is_reimbursement === true;
     editStatus.textContent = '';
     openDialog(editDialog);
+  };
+  app.querySelectorAll('[data-edit-travel-entry]').forEach((button) => button.addEventListener('click', () => {
+    openTravelEntryEditor(entries.find((item) => item.id === button.dataset.editTravelEntry));
   }));
+  const historyDisplayLimitSelect = app.querySelector('#travel-history-display-limit');
+  const travelHistoryRows = [...app.querySelectorAll('[data-travel-history-index]')];
+  const applyTravelHistoryDisplayLimit = (limit) => {
+    travelHistoryRows.forEach((row, index) => {
+      row.hidden = limit !== 'all' && index >= Number(limit);
+    });
+  };
+  historyDisplayLimitSelect.addEventListener('change', () => {
+    const limit = historyDisplayLimitOptions.includes(historyDisplayLimitSelect.value)
+      ? historyDisplayLimitSelect.value : '5';
+    window.localStorage.setItem(historyDisplayLimitKey, limit);
+    applyTravelHistoryDisplayLimit(limit);
+  });
+
+  const travelSearchInput = app.querySelector('#travel-expense-search-input');
+  const travelSearchResults = app.querySelector('#travel-expense-search-results');
+  const travelSearchResultsTitle = app.querySelector('#travel-expense-search-results-title');
+  const travelSearchClear = app.querySelector('#clear-travel-expense-search');
+  let matchingTravelSearchEntries = [];
+  let travelSearchTimer = null;
+  const resetTravelSearchResults = () => {
+    matchingTravelSearchEntries = [];
+    travelSearchResultsTitle.textContent = '結果';
+    travelSearchResults.innerHTML = '<p class="expense-search-empty">輸入關鍵字開始搜尋，例如「晚餐」。</p>';
+  };
+  const runTravelSearch = () => {
+    const keyword = travelSearchInput.value.trim().toLocaleLowerCase('zh-TW');
+    travelSearchClear.hidden = !keyword;
+    if (!keyword) {
+      resetTravelSearchResults();
+      return;
+    }
+    matchingTravelSearchEntries = entries
+      .filter((entry) => [entry.item_name, entry.item_detail]
+        .some((value) => String(value ?? '').toLocaleLowerCase('zh-TW').includes(keyword)))
+      .sort((left, right) => String(right.occurred_at_local).localeCompare(String(left.occurred_at_local)));
+    travelSearchResultsTitle.textContent = matchingTravelSearchEntries.length
+      ? `結果・${matchingTravelSearchEntries.length} 筆` : '結果';
+    if (!matchingTravelSearchEntries.length) {
+      travelSearchResults.innerHTML = `<p class="expense-search-empty">找不到包含「${escapeHtml(travelSearchInput.value.trim())}」的開銷。</p>`;
+      return;
+    }
+    travelSearchResults.innerHTML = matchingTravelSearchEntries.map((entry, index) => `
+      <button class="expense-search-result" type="button" data-travel-search-result-index="${index}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM15 3v4h4M9 12h6M9 16h6" /></svg>
+        <span>
+          <strong>${escapeHtml(entry.item_name)}</strong>
+          <small>${escapeHtml(expenseDate(entry).replaceAll('-', '/'))}・${travelEntryMoney(entry, code)}・${escapeHtml(entry.category_name)}・${entry.payment_method === 'cash' ? '現金' : '信用卡'}${entry.is_reimbursement ? '・收回款' : ''}</small>
+        </span>
+        <b aria-hidden="true">›</b>
+      </button>`).join('');
+  };
+  const openTravelSearch = () => {
+    app.querySelector('.travel-home').dataset.mobileView = 'search';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.requestAnimationFrame(() => travelSearchInput.focus());
+  };
+  const closeTravelSearch = () => {
+    app.querySelector('.travel-home').dataset.mobileView = 'main';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  app.querySelector('#open-travel-expense-search').addEventListener('click', openTravelSearch);
+  app.querySelector('#close-travel-expense-search').addEventListener('click', closeTravelSearch);
+  app.querySelector('#travel-expense-search-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (travelSearchTimer !== null) window.clearTimeout(travelSearchTimer);
+    runTravelSearch();
+  });
+  travelSearchInput.addEventListener('input', () => {
+    if (travelSearchTimer !== null) window.clearTimeout(travelSearchTimer);
+    travelSearchClear.hidden = !travelSearchInput.value.trim();
+    travelSearchTimer = window.setTimeout(runTravelSearch, 180);
+  });
+  travelSearchClear.addEventListener('click', () => {
+    if (travelSearchTimer !== null) window.clearTimeout(travelSearchTimer);
+    travelSearchInput.value = '';
+    travelSearchClear.hidden = true;
+    resetTravelSearchResults();
+    travelSearchInput.focus();
+  });
+  travelSearchResults.addEventListener('click', (event) => {
+    const result = event.target.closest('[data-travel-search-result-index]');
+    if (!result) return;
+    openTravelEntryEditor(matchingTravelSearchEntries[Number(result.dataset.travelSearchResultIndex)]);
+  });
+  if (preserveSearchView) {
+    app.querySelector('.travel-home').dataset.mobileView = 'search';
+    if (existingSearchKeyword) {
+      travelSearchInput.value = existingSearchKeyword;
+      runTravelSearch();
+    }
+  }
   app.querySelectorAll('[data-delete-travel-entry]').forEach((button) => button.addEventListener('click', async () => {
     const entry = entries.find((item) => item.id === button.dataset.deleteTravelEntry);
     if (!entry || !window.confirm(`確定刪除「${entry.item_name}」這筆旅遊開銷？`)) return;
