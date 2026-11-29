@@ -2168,8 +2168,8 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 .travel-rate-source, .travel-rate-note, .travel-intro { color: #607d91; font-size: 0.77rem; line-height: 1.55; }
 .travel-rate-source { margin: 0; text-align: center; }
 .travel-rate-note { margin: 0; }
-.travel-bank-comparison { padding: 9px 11px; border-radius: 10px; background: #e4f1fa; }
-.travel-bank-comparison a { display: inline-block; margin-left: 4px; white-space: nowrap; }
+.travel-rate-announcement a { display: inline-block; margin-left: 4px; white-space: nowrap; }
+.travel-bank-comparison { font-size: 0.82rem; color: #315d7a; }
 .travel-rate-source a, .travel-rate-note a { color: #397ead; }
 .travel-manager-dialog,
 .travel-home .finance-dialog { background: #f5faff; color: #17334b; }
@@ -2248,7 +2248,7 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   .travel-day-group, .travel-entry { border-color: #355367; }
   .travel-day-group summary span, .travel-entry time, .travel-entry small { color: #9bb7ca; }
   .travel-entry { color: #e8f2f9; }
-  .travel-bank-comparison { background: #1d3b51; }
+  .travel-bank-comparison { color: #d0e6f4; }
   .travel-header-button, .travel-settings-entry button,
   .travel-trip-list button { border-color: #426e8a; background: #21435e; color: #d4ecfa; }
   .travel-trip-list small { color: #aac6d8; }

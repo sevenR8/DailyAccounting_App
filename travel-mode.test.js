@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  compareCashExchange, getEsunSpotSellRate, getTravelReferenceRate,
+  compareCashExchange, getEsunSpotSellRate, getPreferredTravelRate, getTravelReferenceRate,
   parseTravelAmountExpression, travelSummary, validateTravelPlan,
 } from './travel-mode.js';
 
@@ -26,6 +26,20 @@ test('玉山報價讀取失敗時不會冒充其他來源的參考匯率', async
   assert.equal(await getEsunSpotSellRate('JPY', {
     fetchImpl: async () => { throw new Error('offline'); },
   }), null);
+});
+
+test('旅程背景匯率優先沿用玉山牌告，無法取得時才退回一般參考匯率', async () => {
+  const options = {
+    bankRate: async () => ({ rate: 0.2087, quotedAt: '2026-11-30T02:35:20+08:00' }),
+    referenceRate: async () => { throw new Error('玉山可用時不需讀一般參考匯率'); },
+  };
+  assert.deepEqual(await getPreferredTravelRate('JPY', options), {
+    rate: 0.2087, updatedAt: '2026-11-30T02:35:20+08:00', stale: false,
+  });
+  assert.equal((await getPreferredTravelRate('JPY', {
+    bankRate: async () => null,
+    referenceRate: async () => ({ rate: 0.2069, updatedAt: '2026-11-29' }),
+  })).rate, 0.2069);
 });
 
 test('旅遊快速記帳可加總日幣整數與其他幣別小數', () => {

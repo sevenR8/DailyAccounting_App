@@ -60,6 +60,16 @@ export async function getEsunSpotSellRate(currencyCode, { fetchImpl = fetch } = 
   }
 }
 
+export async function getPreferredTravelRate(currencyCode, {
+  bankRate = getEsunSpotSellRate,
+  referenceRate = getTravelReferenceRate,
+} = {}) {
+  const bank = await bankRate(currencyCode);
+  return bank
+    ? { rate: bank.rate, updatedAt: bank.quotedAt, stale: false }
+    : referenceRate(currencyCode);
+}
+
 export function parseTravelAmountExpression(value, code) {
   const expression = String(value ?? '').replaceAll('＋', '+').replace(/\s+/g, '');
   const digits = currencyDigits(code);

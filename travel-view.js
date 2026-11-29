@@ -1,8 +1,8 @@
 import {
   TRAVEL_CURRENCIES, compareCashExchange, currencyDigits, getEsunSpotSellRate,
-  getTravelReferenceRate,
+  getPreferredTravelRate, getTravelReferenceRate,
   localDay, parseTravelAmountExpression, travelSummary, validateTravelPlan,
-} from './travel-mode.js?v=3';
+} from './travel-mode.js?v=4';
 import { buildExpenseTemplates, findExpenseTemplates } from './daily-history.js?v=46';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -24,29 +24,40 @@ const dateTimeLocal = (date = new Date()) => {
   const pad = (value) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
-const rateSource = '<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a>';
 const rateStatus = (rate, code) => rate
   ? `1 ${escapeHtml(code)} ≈ NT$ ${Number(rate.rate).toFixed(4)}・${escapeHtml(rate.updatedAt?.slice(0, 10) || '')}${rate.stale ? '（離線快取）' : ''}`
   : '參考匯率暫不可用，旅程仍可記帳；恢復連線後自動換算。';
 const esunRateUrl = (code) =>
   `https://www.esunbank.com/zh-tw/personal/deposit/rate/forex/foreign-exchange-rates?currency=${encodeURIComponent(code)}`;
-function bankComparison(values, quote, pending = false) {
+function planRateStatus(bankQuote, fallbackRate, code, pending) {
+  if (code === 'TWD') return '台幣旅程無須換匯。';
+  if (pending) return '正在取得玉山銀行即期賣出匯率…';
+  const selected = bankQuote
+    ? { label: '玉山銀行即期賣出', rate: bankQuote.rate, updatedAt: bankQuote.quotedAt }
+    : fallbackRate
+      ? { label: '參考匯率（玉山暫不可用）', ...fallbackRate }
+      : null;
+  return selected
+    ? `${selected.label}：1 ${code} = NT$ ${Number(selected.rate).toFixed(4)} · ${selected.updatedAt?.slice(0, 10) || '日期未提供'}`
+    : '玉山銀行與參考匯率暫不可用。';
+}
+function exchangeComparison(values, rate, pending = false) {
   if (values.currencyCode === 'TWD') return '台幣旅程不需換匯比較。';
   if (!(values.cashCostTwd > 0)) return '填入實際換匯花費的台幣，即可比較玉山牌告可換多少外幣。';
-  if (pending) return '正在取得玉山銀行即期賣出匯率…';
-  if (!quote) return '玉山銀行牌告匯率暫不可用，稍後重新開啟設定即可重試。';
+  if (!(values.exchangedCashAmount > 0)) return '請同時填入已換外幣與實際花費的台幣。';
+  if (pending) return '正在試算同額台幣可換多少外幣…';
+  if (!rate) return '匯率暫不可用，稍後重新開啟設定即可重試。';
   const compared = compareCashExchange(
-    values.cashCostTwd, values.exchangedCashAmount, quote.rate, values.currencyCode,
+    values.cashCostTwd, values.exchangedCashAmount, rate.rate, values.currencyCode,
   );
-  if (!compared) return '請同時填入已換外幣與實際花費的台幣。';
+  if (!compared) return '暫時無法試算換匯差額。';
   const difference = compared.difference > 0
-    ? `；實際已換多 ${values.currencyCode} ${money(compared.difference, values.currencyCode)}`
+    ? `，多換 ${values.currencyCode} ${money(compared.difference, values.currencyCode)}`
     : compared.difference < 0
-      ? `；實際已換少 ${values.currencyCode} ${money(-compared.difference, values.currencyCode)}`
-      : '；與實際已換金額相同';
-  return `玉山即期賣出 ${quote.rate.toFixed(4)}（${quote.quotedAt?.slice(0, 10) || '牌告'}）：
-    NT$ ${money(values.cashCostTwd, 'TWD')} ≈ ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)}
-    ${difference}`.replace(/\s+/g, ' ');
+      ? `，少換 ${values.currencyCode} ${money(-compared.difference, values.currencyCode)}`
+      : '，金額相同';
+  return `NT$ ${money(values.cashCostTwd, 'TWD')} 可換 ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)}；
+    實際換到 ${values.currencyCode} ${money(values.exchangedCashAmount, values.currencyCode)}${difference}`.replace(/\s+/g, ' ');
 }
 
 function planFields(plan, prefix = 'travel', lockDatesAndCurrency = false) {
@@ -67,10 +78,10 @@ function planFields(plan, prefix = 'travel', lockDatesAndCurrency = false) {
       <label>已提前換好的外幣現金<input name="exchangedCashAmount" type="number" min="0" step="any" inputmode="decimal" value="${plan?.exchanged_cash_amount || ''}" placeholder="沒有則留空" /></label>
       <label>換這筆現金實際花的台幣<input name="cashCostTwd" type="number" min="0" step="any" inputmode="decimal" value="${plan?.cash_cost_twd || ''}" placeholder="沒有則留空" /></label>
     </div>
-    <p class="travel-rate-note" id="${prefix}-rate-status">正在取得參考匯率…</p>
-    <p class="travel-rate-note travel-bank-comparison"><span id="${prefix}-bank-comparison">正在取得玉山銀行牌告匯率…</span>
+    <p class="travel-rate-note travel-rate-announcement"><span id="${prefix}-rate-status">正在取得玉山銀行匯率…</span>
       <a id="${prefix}-bank-link" href="${esunRateUrl(plan?.currency_code || 'JPY')}" target="_blank" rel="noopener noreferrer">玉山牌告</a></p>
-    <p class="travel-rate-note">提前換好的現金按實際成本換算，其餘扣打按參考匯率估算。參考匯率每日更新，信用卡實際入帳匯率可能不同。 ${rateSource}</p>
+    <p class="travel-rate-note travel-bank-comparison" id="${prefix}-bank-comparison">填入換匯金額後顯示比較。</p>
+    <p class="travel-rate-note">已換現金按實際成本換算，其餘扣打按上方匯率估算；信用卡實際入帳匯率可能不同。</p>
     ${lockDatesAndCurrency ? '<p class="travel-rate-note">已有旅遊記帳，日期與幣別不可更改。</p>' : ''}`;
 }
 
@@ -93,9 +104,13 @@ function bindPlanPreview(form, prefix, initialRate = null) {
   let bankPending = false;
   let requestNumber = 0;
   let bankRequestNumber = 0;
+  const selectedRate = () => bankQuote
+    ? { rate: bankQuote.rate, updatedAt: bankQuote.quotedAt, stale: false }
+    : currentRate;
   const preview = () => {
     const values = planValues(form);
-    const rate = Number(currentRate?.rate || 0);
+    const availableRate = bankPending ? null : selectedRate();
+    const rate = Number(availableRate?.rate || 0);
     const cashRate = values.exchangedCashAmount > 0
       ? values.cashCostTwd / values.exchangedCashAmount : 0;
     const estimate = rate > 0 && values.budgetAmount > 0
@@ -103,9 +118,14 @@ function bindPlanPreview(form, prefix, initialRate = null) {
         + Math.max(0, values.budgetAmount - values.exchangedCashAmount) * rate)
       : null;
     form.querySelector(`#${prefix}-budget-twd`).textContent = `（${twd(estimate)}）`;
-    form.querySelector(`#${prefix}-rate-status`).textContent = rateStatus(currentRate, values.currencyCode);
-    form.querySelector(`#${prefix}-bank-comparison`).textContent = bankComparison(values, bankQuote, bankPending);
-    form.querySelector(`#${prefix}-bank-link`).href = esunRateUrl(values.currencyCode);
+    form.querySelector(`#${prefix}-rate-status`).textContent =
+      planRateStatus(bankQuote, currentRate, values.currencyCode, bankPending);
+    form.querySelector(`#${prefix}-bank-comparison`).textContent =
+      exchangeComparison(values, availableRate, bankPending);
+    const source = form.querySelector(`#${prefix}-bank-link`);
+    source.href = bankQuote || bankPending
+      ? esunRateUrl(values.currencyCode) : 'https://www.exchangerate-api.com';
+    source.textContent = bankQuote || bankPending ? '玉山牌告' : '參考來源';
   };
   const refreshBank = async () => {
     const number = ++bankRequestNumber;
@@ -133,7 +153,7 @@ function bindPlanPreview(form, prefix, initialRate = null) {
   form.elements.currencyCode.addEventListener('change', refresh);
   if (initialRate) preview();
   else void refresh();
-  return { getRate: () => currentRate, refresh, refreshBank, preview };
+  return { getRate: selectedRate, refresh, refreshBank, preview };
 }
 
 export async function openTravelManager({ app, ledger, adapter, onEnter, onModalChange }) {
@@ -348,7 +368,7 @@ export async function renderTravelTrip({
       </section>
 
       <section class="travel-settings-entry"><button type="button" id="travel-settings-button">旅程設定・修改扣打與已換現金 ›</button></section>
-      <p class="travel-rate-source">${rateStatus(rate, code)}・${rateSource}</p>
+      <p class="travel-rate-source">旅程記錄匯率：${rateStatus(rate, code)}</p>
 
       <dialog class="finance-dialog travel-settings-dialog" id="travel-settings-dialog">
         <div class="dialog-content">
@@ -414,7 +434,7 @@ export async function renderTravelTrip({
   const settingsRate = bindPlanPreview(settingsForm, 'travel-settings', rate);
   app.querySelector('#travel-settings-button').addEventListener('click', () => {
     openDialog(settingsDialog);
-    void settingsRate.refreshBank();
+    void settingsRate.refresh();
   });
   settingsForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -603,15 +623,17 @@ export async function renderTravelTrip({
   });
 
   if (today <= trip.ends_on && code !== 'TWD') {
-    void getTravelReferenceRate(code).then(async (freshRate) => {
-      if (!freshRate || !app.querySelector(`.travel-home[data-trip-id="${tripId}"]`)) return;
+    const currentView = app.querySelector('.travel-home');
+    void getPreferredTravelRate(code).then(async (freshRate) => {
+      if (!freshRate || app.querySelector('.travel-home') !== currentView
+        || app.querySelector('.travel-home dialog[open]')) return;
       if (Number(trip.reference_rate_twd) === freshRate.rate
         && Date.parse(trip.reference_rate_updated_at) === Date.parse(freshRate.updatedAt)) return;
       try {
         const updated = await adapter.updateTravelTripRate({
           ledgerId: ledger.id, tripId, rate: freshRate.rate, updatedAt: freshRate.updatedAt,
         });
-        if (!updated || !app.querySelector(`.travel-home[data-trip-id="${tripId}"]`)) return;
+        if (!updated || app.querySelector('.travel-home') !== currentView) return;
         const hasDraft = Boolean(app.querySelector('#travel-expense-form [name="amount"]')?.value
           || app.querySelector('#travel-expense-form [name="itemName"]')?.value
           || app.querySelector('#travel-expense-form [name="isReimbursement"]')?.checked
