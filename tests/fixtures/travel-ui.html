@@ -38,6 +38,12 @@ const compareLine = document.querySelector('#travel-settings-bank-comparison')?.
 result.bankComparison = rateLine.includes('玉山銀行即期賣出：1 JPY = NT$ 0.2087')
   && !rateLine.includes('0.2200')
   && compareLine === '當前 NT$16,215 可換 JPY 77,695；多換了 JPY 1,060。';
+const differenceLine = document.querySelector('#travel-settings-bank-comparison .travel-exchange-difference');
+const differenceAmount = differenceLine?.querySelector('strong');
+result.differenceFits = !!differenceLine && differenceLine.scrollWidth <= differenceLine.clientWidth
+  && differenceLine.getBoundingClientRect().top >= differenceLine.previousElementSibling.getBoundingClientRect().bottom;
+result.differenceBold = differenceAmount?.textContent === '1,060'
+  && Number.parseInt(getComputedStyle(differenceAmount).fontWeight, 10) >= 700;
 result.bankBudget = document.querySelector('#travel-settings-budget-twd')?.textContent.includes('19,554');
 settings.requestSubmit();
 await new Promise((resolve) => setTimeout(resolve, 30));

@@ -29,8 +29,8 @@ try {
     Get-Content $errorPath -Tail 4
   } else {
     $result = [System.Net.WebUtility]::HtmlDecode($match.Groups[1].Value) | ConvertFrom-Json
-    $passed = $process.ExitCode -eq 0 -and $result.dateFits -and $result.dateWrapper -and $result.refund -and $result.suggestions -and $result.amountControl -and $result.suggestionFilled -and $result.savedRefund -and $result.netCash -and $result.bankComparison -and $result.bankBudget -and $result.savedBankRate
-    Write-Output "dateFits=$($result.dateFits) refund=$($result.refund) suggestions=$($result.suggestions) suggestionFilled=$($result.suggestionFilled) savedRefund=$($result.savedRefund) netCash=$($result.netCash) bankComparison=$($result.bankComparison) bankBudget=$($result.bankBudget) savedBankRate=$($result.savedBankRate)"
+    $passed = $process.ExitCode -eq 0 -and $result.dateFits -and $result.dateWrapper -and $result.refund -and $result.suggestions -and $result.amountControl -and $result.suggestionFilled -and $result.savedRefund -and $result.netCash -and $result.bankComparison -and $result.bankBudget -and $result.savedBankRate -and $result.differenceFits -and $result.differenceBold
+    Write-Output "dateFits=$($result.dateFits) refund=$($result.refund) suggestions=$($result.suggestions) suggestionFilled=$($result.suggestionFilled) savedRefund=$($result.savedRefund) netCash=$($result.netCash) bankComparison=$($result.bankComparison) bankBudget=$($result.bankBudget) savedBankRate=$($result.savedBankRate) differenceFits=$($result.differenceFits) differenceBold=$($result.differenceBold)"
   }
 } finally {
   Remove-Item -LiteralPath $outputPath, $errorPath -ErrorAction SilentlyContinue

@@ -2170,6 +2170,8 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 .travel-rate-note { margin: 0; }
 .travel-rate-announcement a { display: inline-block; margin-left: 4px; white-space: nowrap; }
 .travel-bank-comparison { font-size: 0.82rem; color: #315d7a; }
+.travel-exchange-difference { display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+.travel-exchange-difference strong { font-weight: 800; }
 .travel-rate-source a, .travel-rate-note a { color: #397ead; }
 .travel-manager-dialog,
 .travel-home .finance-dialog { background: #f5faff; color: #17334b; }

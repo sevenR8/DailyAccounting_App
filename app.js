@@ -1,6 +1,6 @@
 import { LedgerModule } from './ledger-module.js?v=44';
 import { calculateDailyLivingBudget, calculateFinancialSummary, livingExpenseSpentTotal } from './financial-summary.js?v=51';
-import { openTravelManager, renderTravelTrip } from './travel-view.js?v=5';
+import { openTravelManager, renderTravelTrip } from './travel-view.js?v=6';
 import { parseAmountExpression, parseSignedAmountExpression } from './amount-expression.js?v=45';
 import {
   buildExpenseTemplates,

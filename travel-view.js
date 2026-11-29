@@ -51,12 +51,30 @@ function exchangeComparison(values, rate, pending = false) {
     values.cashCostTwd, values.exchangedCashAmount, rate.rate, values.currencyCode,
   );
   if (!compared) return '暫時無法試算換匯差額。';
-  const difference = compared.difference > 0
-    ? `；多換了 ${values.currencyCode} ${money(compared.difference, values.currencyCode)}。`
-    : compared.difference < 0
-      ? `；少換了 ${values.currencyCode} ${money(-compared.difference, values.currencyCode)}。`
-      : '；換得金額相同。';
-  return `當前 NT$${money(values.cashCostTwd, 'TWD')} 可換 ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)}${difference}`;
+  return {
+    summary: `當前 NT$${money(values.cashCostTwd, 'TWD')} 可換 ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)}；`,
+    label: compared.difference > 0 ? `多換了 ${values.currencyCode} `
+      : compared.difference < 0 ? `少換了 ${values.currencyCode} ` : '換得金額相同。',
+    amount: compared.difference === 0 ? null
+      : money(Math.abs(compared.difference), values.currencyCode),
+  };
+}
+function renderExchangeComparison(target, comparison) {
+  if (typeof comparison === 'string') {
+    target.textContent = comparison;
+    return;
+  }
+  const summary = document.createElement('span');
+  summary.textContent = comparison.summary;
+  const lastLine = document.createElement('span');
+  lastLine.className = 'travel-exchange-difference';
+  lastLine.textContent = comparison.label;
+  if (comparison.amount !== null) {
+    const amount = document.createElement('strong');
+    amount.textContent = comparison.amount;
+    lastLine.append(amount, document.createTextNode('。'));
+  }
+  target.replaceChildren(summary, lastLine);
 }
 
 function planFields(plan, prefix = 'travel', lockDatesAndCurrency = false) {
@@ -119,8 +137,8 @@ function bindPlanPreview(form, prefix, initialRate = null) {
     form.querySelector(`#${prefix}-budget-twd`).textContent = `（${twd(estimate)}）`;
     form.querySelector(`#${prefix}-rate-status`).textContent =
       planRateStatus(bankQuote, currentRate, values.currencyCode, bankPending);
-    form.querySelector(`#${prefix}-bank-comparison`).textContent =
-      exchangeComparison(values, availableRate, bankPending);
+    renderExchangeComparison(form.querySelector(`#${prefix}-bank-comparison`),
+      exchangeComparison(values, availableRate, bankPending));
     const source = form.querySelector(`#${prefix}-bank-link`);
     source.href = bankQuote || bankPending
       ? esunRateUrl(values.currencyCode) : 'https://www.exchangerate-api.com';
