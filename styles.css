@@ -2123,6 +2123,17 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   background: #dceef9;
   color: #214e71;
 }
+.travel-home .daily-living-budget .travel-daily-available {
+  display: grid;
+  justify-items: end;
+  gap: 0;
+  flex: 0 0 auto;
+  text-align: right;
+}
+.travel-home .daily-living-budget .travel-daily-available small {
+  color: inherit;
+  font-size: 0.68rem;
+}
 .travel-home .daily-living-budget small { color: #587990; }
 .travel-home .daily-living-budget.is-over-budget,
 .travel-home .travel-balance.is-over-budget { background: #f8e6e5; color: #a0443c; }

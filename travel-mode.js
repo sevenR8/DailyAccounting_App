@@ -135,11 +135,17 @@ export function travelSummary(trip, entries = [], now = new Date()) {
     return Math.round(actualPortion * cashRate + referencePortion * rate);
   };
   const remaining = budget - spent;
+  const budgetTwd = converted(budget, exchangedCash);
+  const spentTwd = converted(spent, Math.min(Math.max(0, cash), exchangedCash));
+  const remainingTwd = budgetTwd === null || spentTwd === null ? null : budgetTwd - spentTwd;
   return {
     cash, creditCard, spent, budget, remaining, remainingDays,
     dailyAvailable: remainingDays > 0 ? Math.floor(remaining / remainingDays) : null,
-    budgetTwd: converted(budget, exchangedCash),
-    spentTwd: converted(spent, Math.min(Math.max(0, cash), exchangedCash)),
+    dailyAvailableTwd: remainingDays > 0 && remainingTwd !== null
+      ? Math.floor(remainingTwd / remainingDays) : null,
+    budgetTwd,
+    spentTwd,
+    remainingTwd,
     cashRate,
     referenceRate: rate || null,
     isCurrent: today >= trip.starts_on && today <= trip.ends_on,

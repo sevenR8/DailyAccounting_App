@@ -2,7 +2,7 @@ import {
   TRAVEL_CURRENCIES, compareCashExchange, currencyDigits, getEsunSpotSellRate,
   getPreferredTravelRate, getTravelReferenceRate,
   localDay, parseTravelAmountExpression, travelSummary, validateTravelPlan,
-} from './travel-mode.js?v=4';
+} from './travel-mode.js?v=5';
 import { buildExpenseTemplates, findExpenseTemplates } from './daily-history.js?v=46';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -307,6 +307,8 @@ export async function renderTravelTrip({
   const dailyLabel = summary.remainingDays > 0
     ? travelMoney(summary.dailyAvailable, code)
     : '旅程已結束';
+  const dailyTwdLabel = summary.dailyAvailableTwd === null
+    ? '' : `約 NT$ ${money(summary.dailyAvailableTwd, 'TWD')}`;
   const rate = planRate(trip);
 
   app.innerHTML = `
@@ -359,7 +361,8 @@ export async function renderTravelTrip({
 
       <section class="daily-living-budget-panel" aria-label="旅遊每日可花">
         <aside class="daily-living-budget${remainingTone}">
-          <div><span>每日還可花</span><strong>${dailyLabel}</strong></div>
+          <div><span>每日還可花</span><span class="travel-daily-available"><strong>${dailyLabel}</strong>
+            ${dailyTwdLabel ? `<small aria-label="每日可花台幣估值">${dailyTwdLabel}</small>` : ''}</span></div>
           <small>扣打 ${travelMoney(summary.budget, code)}・已花 ${travelMoney(summary.spent, code)}
             ${summary.remainingDays ? `・剩 ${summary.remainingDays} 天` : ''}</small>
         </aside>

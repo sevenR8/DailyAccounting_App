@@ -5,7 +5,7 @@ window.fetch = async (url, options) => String(url).startsWith('/api/esun-rate')
   ? {ok:true,json:async()=>({currency:'JPY',rate:0.2087,kind:'spot_sell',quotedAt:'2026-11-30T02:35:20+08:00'})}
   : nativeFetch(url, options);
 const app = document.querySelector('#app');
-const trip = {id:'preview-trip',ledger_id:'preview-ledger',name:'沖繩六天五夜',starts_on:'2026-01-01',ends_on:'2026-01-06',currency_code:'JPY',budget_amount:50000,exchanged_cash_amount:20000,cash_cost_twd:4000,reference_rate_twd:0.22,reference_rate_updated_at:'2026-01-01T00:00:00Z'};
+const trip = {id:'preview-trip',ledger_id:'preview-ledger',name:'沖繩六天五夜',starts_on:'2026-11-30',ends_on:'2026-12-05',currency_code:'JPY',budget_amount:50000,exchanged_cash_amount:20000,cash_cost_twd:4000,reference_rate_twd:0.22,reference_rate_updated_at:'2026-01-01T00:00:00Z'};
 const entries = [{id:'one',trip_id:trip.id,ledger_id:trip.ledger_id,item_name:'拉麵',item_detail:'午餐',category_name:'飲食',amount:1500,payment_method:'cash',occurred_at_local:'2026-01-01T12:00:00'}];
 let saved = null;
 let savedSettings = null;
@@ -26,6 +26,11 @@ form.requestSubmit();
 await new Promise((resolve) => setTimeout(resolve, 30));
 result.savedRefund = saved?.isReimbursement === true && saved?.amount === 400;
 result.netCash = document.querySelector('.travel-summary div:nth-child(2) strong')?.textContent === 'JPY 1,100';
+const dailyTwd = document.querySelector('.travel-daily-available small');
+const dailyTwdFont = getComputedStyle(dailyTwd).fontSize;
+const budgetDetailFont = getComputedStyle(document.querySelector('.travel-home .daily-living-budget > small')).fontSize;
+result.dailyTwdShown = dailyTwd?.textContent === '約 NT$ 1,716';
+result.dailyTwdUsesSmallType = dailyTwdFont === budgetDetailFont;
 result.hiddenTravelSummaryFields = ![...document.querySelectorAll('.travel-summary span')]
   .some((item) => ['本期固定開銷', '投資'].includes(item.textContent.trim()));
 document.querySelector('#travel-settings-button').click();

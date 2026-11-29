@@ -66,6 +66,8 @@ test('現金與信用卡一起扣旅遊扣打，但台幣按實際換匯及參�
   assert.equal(summary.dailyAvailable, 8750);
   assert.equal(summary.budgetTwd, 10600);
   assert.equal(summary.spentTwd, 3100);
+  assert.equal(summary.remainingTwd, 7500);
+  assert.equal(summary.dailyAvailableTwd, 1875);
 });
 
 test('結束後的旅程仍可回看，沒有每日可花', () => {
@@ -76,6 +78,7 @@ test('結束後的旅程仍可回看，沒有每日可花', () => {
   assert.equal(summary.spent, 3000);
   assert.equal(summary.remainingDays, 0);
   assert.equal(summary.dailyAvailable, null);
+  assert.equal(summary.dailyAvailableTwd, null);
 });
 
 test('旅遊收回款保留原付款方式並把金額加回同一趟旅程扣打', () => {
