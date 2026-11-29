@@ -1,9 +1,9 @@
-const CACHE_NAME = 'daily-ledger-shell-v178';
+const CACHE_NAME = 'daily-ledger-shell-v179';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css?v=157',
-  './app.js?v=170',
+  './app.js?v=171',
   './amount-expression.js?v=45',
   './expense-analysis.js?v=61',
   './annual-forecast.js?v=9',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './daily-history.js?v=46',
   './accounting-period.js?v=46',
   './supabase-adapter.js?v=89',
-  './travel-view.js?v=16',
+  './travel-view.js?v=17',
   './travel-mode.js?v=5',
   './config.js?v=1',
   './manifest.webmanifest',

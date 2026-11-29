@@ -198,7 +198,7 @@ export async function openTravelManager({ app, ledger, adapter, onEnter, onModal
     <div class="travel-trip-list">
       ${trips.length ? trips.map((trip) => `<button type="button" data-open-travel-trip="${escapeHtml(trip.id)}">
         <strong>${escapeHtml(trip.name)}</strong>
-        <small>${trip.starts_on}—${trip.ends_on}・${trip.currency_code} ${money(trip.budget_amount, trip.currency_code)}</small>
+        <small>${formatTripDateRange(trip)}・${trip.currency_code} ${money(trip.budget_amount, trip.currency_code)}</small>
         <span aria-hidden="true">›</span>
       </button>`).join('') : '<p class="travel-empty">尚未建立旅程。</p>'}
     </div>`}
@@ -248,6 +248,9 @@ export async function openTravelManager({ app, ledger, adapter, onEnter, onModal
 }
 
 const travelMoney = (amount, code) => `${code} ${money(amount, code)}`;
+const formatTripDate = (date) => String(date || '').replaceAll('-', '.');
+const formatTripDateRange = (trip) =>
+  `${formatTripDate(trip.starts_on)} - ${formatTripDate(trip.ends_on)}`;
 const travelEntryMoney = (entry, code) =>
   `${entry.is_reimbursement ? '+' : ''}${travelMoney(entry.amount, code)}`;
 const expenseDate = (entry) => String(entry.occurred_at_local || '').slice(0, 10);
@@ -391,7 +394,7 @@ export async function renderTravelTrip({
     <main class="ledger-home travel-home" data-trip-id="${escapeHtml(trip.id)}">
       <header class="top-bar travel-top-bar">
         <div><p class="eyebrow">出國模式・${escapeHtml(code)}</p><h1>${escapeHtml(trip.name)}</h1>
-          <small>${trip.starts_on}—${trip.ends_on}</small></div>
+          <small>${formatTripDateRange(trip)}</small></div>
         <button class="travel-header-button" id="travel-manager-button" type="button">切換旅程</button>
         <button class="travel-header-button" id="travel-exit-button" type="button">日常記帳</button>
       </header>
