@@ -51,10 +51,30 @@ function exchangeComparison(values, rate, pending = false) {
     values.cashCostTwd, values.exchangedCashAmount, rate.rate, values.currencyCode,
   );
   if (!compared) return '暫時無法試算換匯差額。';
-  return `當前 ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)} = NT$${money(values.cashCostTwd, 'TWD')}`;
+  return {
+    summary: `當前 ${values.currencyCode} ${money(compared.bankAmount, values.currencyCode)} = NT$${money(values.cashCostTwd, 'TWD')}`,
+    label: compared.difference > 0 ? `多換了 ${values.currencyCode} `
+      : compared.difference < 0 ? `少換了 ${values.currencyCode} ` : '換得金額相同。',
+    amount: compared.difference === 0 ? null
+      : money(Math.abs(compared.difference), values.currencyCode),
+  };
 }
 function renderExchangeComparison(target, comparison) {
-  target.textContent = comparison;
+  if (typeof comparison === 'string') {
+    target.textContent = comparison;
+    return;
+  }
+  const summary = document.createElement('span');
+  summary.textContent = comparison.summary;
+  const lastLine = document.createElement('span');
+  lastLine.className = 'travel-exchange-difference';
+  lastLine.textContent = comparison.label;
+  if (comparison.amount !== null) {
+    const amount = document.createElement('strong');
+    amount.textContent = comparison.amount;
+    lastLine.append(amount, document.createTextNode('。'));
+  }
+  target.replaceChildren(summary, lastLine);
 }
 
 function planFields(plan, prefix = 'travel', lockDatesAndCurrency = false) {
@@ -75,7 +95,7 @@ function planFields(plan, prefix = 'travel', lockDatesAndCurrency = false) {
       <label>已換好的現金<input name="exchangedCashAmount" type="number" min="0" step="any" inputmode="decimal" value="${plan?.exchanged_cash_amount || ''}" placeholder="沒有則留空" /></label>
       <label>兌換使用的台幣<input name="cashCostTwd" type="number" min="0" step="any" inputmode="decimal" value="${plan?.cash_cost_twd || ''}" placeholder="沒有則留空" /></label>
     </div>
-    <p class="travel-rate-note travel-rate-announcement"><span id="${prefix}-rate-status">正在取得玉山銀行匯率…</span>
+    <p class="travel-rate-note travel-rate-announcement"><span id="${prefix}-rate-status">正在取得玉山匯率…</span>
       <a id="${prefix}-bank-link" href="${esunRateUrl(plan?.currency_code || 'JPY')}" target="_blank" rel="noopener noreferrer">玉山牌告</a></p>
     <p class="travel-rate-note travel-bank-comparison" id="${prefix}-bank-comparison">填入換匯金額後顯示比較。</p>
     <p class="travel-rate-note">已換現金按實際成本換算；其餘金額按上方匯率估算。</p>
