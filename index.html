@@ -10,7 +10,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=150" />
+    <link rel="stylesheet" href="./styles.css?v=151" />
     <style id="startup-theme">
       html, body, #app { min-height: 100%; margin: 0; background: #f7f8f3; color: #172119; }
       @media (prefers-color-scheme: dark) {
@@ -46,7 +46,7 @@
         // on the next launch instead of reloading during a quick entry.
         window.addEventListener('load', () => {
           window.setTimeout(() => {
-            navigator.serviceWorker.register('./service-worker.js?v=167', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('./service-worker.js?v=168', { updateViaCache: 'none' })
               .then((registration) => registration.update())
               .catch(() => {});
           }, 500);

@@ -28,6 +28,14 @@ result.savedRefund = saved?.isReimbursement === true && saved?.amount === 400;
 result.netCash = document.querySelector('.travel-summary div:nth-child(2) strong')?.textContent === 'JPY 1,100';
 document.querySelector('#travel-settings-button').click();
 const settings = document.querySelector('#travel-settings-form');
+const startDate = settings.elements.startsOn.getBoundingClientRect();
+const endDate = settings.elements.endsOn.getBoundingClientRect();
+const settingsContent = settings.closest('.dialog-content').getBoundingClientRect();
+result.datePairSameRow = Math.abs(startDate.top - endDate.top) < 2;
+result.datePairFits = startDate.left >= settingsContent.left
+  && endDate.right <= settingsContent.right && endDate.right <= innerWidth;
+result.datePairGeometry = {startTop:startDate.top,endTop:endDate.top,
+  startLeft:startDate.left,endRight:endDate.right,contentRight:settingsContent.right,viewport:innerWidth};
 settings.elements.budgetAmount.value = '94755';
 settings.elements.exchangedCashAmount.value = '78755';
 settings.elements.cashCostTwd.value = '16215';

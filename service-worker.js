@@ -1,8 +1,8 @@
-const CACHE_NAME = 'daily-ledger-shell-v167';
+const CACHE_NAME = 'daily-ledger-shell-v168';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=150',
+  './styles.css?v=151',
   './app.js?v=160',
   './amount-expression.js?v=45',
   './expense-analysis.js?v=61',

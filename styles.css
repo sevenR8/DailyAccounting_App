@@ -2176,10 +2176,21 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 .travel-manager-dialog,
 .travel-home .finance-dialog { background: #f5faff; color: #17334b; }
 .travel-manager-dialog h3 { margin: 0; }
-.travel-plan-form { display: grid; gap: 12px; }
+.travel-plan-form { display: grid; gap: 12px; min-width: 0; }
 .travel-plan-form label { display: grid; gap: 6px; min-width: 0; font-size: 0.85rem; font-weight: 800; }
 .travel-plan-form label small { font-size: 0.75rem; font-weight: 500; color: #52758d; }
 .travel-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.travel-form-pair > label { min-width: 0; }
+.travel-plan-form input[type="date"] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 .travel-edit-actions { display: flex; justify-content: space-between; gap: 10px; }
 .travel-trip-list { display: grid; gap: 8px; }
 .travel-trip-list button {
@@ -2198,7 +2209,8 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 .travel-trip-list span { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 1.4rem; }
 @media (max-width: 520px) {
   .travel-home .summary-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .travel-form-pair { grid-template-columns: 1fr; }
+  .travel-form-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .travel-form-pair input[type="date"] { padding-inline: 8px; font-size: 0.82rem; }
   .travel-entry { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px; }
 }
 @media (prefers-color-scheme: dark) {
