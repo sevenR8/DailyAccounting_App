@@ -2049,12 +2049,29 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 }
 .travel-home .quick-entry-panel,
 .travel-home .history-panel,
-.travel-home .summary-panel {
+.travel-home .summary-panel,
+.travel-home .chart-panel {
   border: 1px solid #c7d9e7;
   background: #f8fbfe;
   box-shadow: 0 10px 28px rgb(31 73 107 / 8%);
 }
 .travel-home .quick-entry-panel { display: grid; }
+.travel-home .chart-panel { position: relative; min-width: 0; }
+.travel-home .chart-panel .chart-heading > span { color: #52758d; }
+.travel-home .chart-panel .chart-legend-item { color: #234660; }
+.travel-home .chart-panel .chart-legend-item:focus-visible,
+.travel-home .summary-expense-trigger:focus-visible { outline-color: #3989bd; }
+.travel-home .chart-panel .chart-legend li small,
+.travel-home .chart-panel .empty-chart { color: #718b9c; }
+.travel-home .chart-panel .chart-category-popover,
+.travel-home .summary-panel .chart-category-popover {
+  border-color: #8baabd;
+  background: #eaf3fa;
+  color: #17334b;
+}
+.travel-home .chart-category-popover-heading strong { color: #286b98; }
+.travel-home .chart-category-popover-empty { color: #648096; }
+.travel-home .expense-pie::after { background: #f8fbfe; }
 .travel-home .expense-form input:not([type="radio"]):not([type="checkbox"]),
 .travel-home .expense-form select,
 .travel-plan-form input,
@@ -2252,6 +2269,7 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   .travel-home .quick-entry-panel,
   .travel-home .history-panel,
   .travel-home .summary-panel,
+  .travel-home .chart-panel,
   .travel-manager-dialog,
   .travel-home .finance-dialog { border-color: #355a73; background: #152b3d; color: #e5f1fa; box-shadow: none; }
   .travel-home .expense-form input:not([type="radio"]),
@@ -2284,6 +2302,19 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   .travel-home .smart-suggestion-list em { background: #275472; color: #cce8f8; }
   .travel-home .daily-living-budget,
   .travel-balance { border-color: #355d79; background: #204059; color: #eaf4fa; }
+  .travel-home .chart-panel .chart-heading > span,
+  .travel-home .chart-panel .chart-legend-item { color: #d6e7f2; }
+  .travel-home .chart-panel .chart-legend li small,
+  .travel-home .chart-panel .empty-chart { color: #a8c4d6; }
+  .travel-home .chart-panel .chart-category-popover,
+  .travel-home .summary-panel .chart-category-popover {
+    border-color: #52728a;
+    background: #102231;
+    color: #e5f1fa;
+  }
+  .travel-home .chart-category-popover-heading strong { color: #83c5ed; }
+  .travel-home .chart-category-popover-empty { color: #a8c4d6; }
+  .travel-home .expense-pie::after { background: #152b3d; }
   .travel-home .daily-living-budget small,
   .travel-balance small,
   .travel-home .summary-panel span,

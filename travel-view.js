@@ -266,6 +266,52 @@ export async function renderTravelTrip({
   const entries = preloadedEntries ?? await adapter.listTravelExpenses({ ledgerId: ledger.id, tripId });
   const summary = travelSummary(trip, entries);
   const code = trip.currency_code;
+  const chartColors = [
+    '#e07a45', '#3f9ee8', '#e94c64', '#79bf5a',
+    '#a274d6', '#e6b83f', '#2db7a3', '#6c72e8',
+    '#d86baa', '#9a7152', '#46b8d8', '#a7bf45',
+  ];
+  const categoryBreakdown = [...new Set(entries.map((entry) => entry.category_name))]
+    .map((name, index) => ({
+      id: name,
+      name,
+      color: chartColors[index % chartColors.length],
+      amount: entries.filter((entry) => entry.category_name === name)
+        .reduce((total, entry) => total
+          + (entry.is_reimbursement ? -1 : 1) * Number(entry.amount || 0), 0),
+    }))
+    .filter((category) => category.amount > 0)
+    .sort((left, right) => right.amount - left.amount);
+  const chartExpenseTotal = categoryBreakdown.reduce((total, category) => total + category.amount, 0);
+  let chartCursor = 0;
+  const chartSegments = categoryBreakdown.map((category) => {
+    const startPercent = chartCursor;
+    chartCursor += chartExpenseTotal > 0 ? (category.amount / chartExpenseTotal) * 100 : 0;
+    return `${category.color} ${startPercent}% ${chartCursor}%`;
+  });
+  const pieBackground = chartSegments.length
+    ? `conic-gradient(${chartSegments.join(', ')})`
+    : 'conic-gradient(#cbd8e2 0 100%)';
+  const chartLegend = categoryBreakdown.map((category) => `
+    <li class="chart-legend-item" data-travel-category="${escapeHtml(category.id)}" tabindex="0"
+      aria-expanded="false" aria-controls="travel-chart-category-popover"
+      aria-label="${escapeHtml(category.name)}，${travelMoney(category.amount, code)}，長按查看細項">
+      <span class="legend-color" style="background:${category.color}"></span>
+      <span>${escapeHtml(category.name)}</span>
+      <strong>${Math.round((category.amount / chartExpenseTotal) * 100)}%</strong>
+      <small>${travelMoney(category.amount, code)}</small>
+    </li>`).join('');
+  const expenseItemsFor = (method) => entries
+    .filter((entry) => entry.payment_method === method)
+    .map((entry) => ({
+      name: entry.is_reimbursement ? `${entry.item_name}（收回款）` : entry.item_name,
+      amount: (entry.is_reimbursement ? -1 : 1) * Number(entry.amount || 0),
+      date: expenseDate(entry),
+      time: expenseTime(entry),
+    }))
+    .sort((left, right) => `${right.date}T${right.time}`.localeCompare(`${left.date}T${left.time}`));
+  const cashItems = expenseItemsFor('cash');
+  const creditCardItems = expenseItemsFor('credit_card');
   const categoryNames = ledger.categories
     .filter((category) => !category.retiredAt && category.name.trim() !== '投資')
     .map((category) => category.name);
@@ -373,11 +419,26 @@ export async function renderTravelTrip({
         ${history || '<p class="travel-empty">這趟旅程尚未記帳。</p>'}
       </section>
 
+      <section class="chart-panel travel-chart-panel" aria-label="旅程開銷分類圓餅圖">
+        <div class="chart-heading"><p class="eyebrow">旅遊總覽</p><span>分類占比・長按分類看明細</span></div>
+        <div class="chart-body">
+          <div class="expense-pie" role="img" aria-label="旅程分類圓餅圖" style="background:${pieBackground}">
+            <div><span>旅程開銷</span><strong>${travelMoney(chartExpenseTotal, code)}</strong></div>
+          </div>
+          <div class="chart-legend-wrap">
+            <ul class="chart-legend">${chartLegend || '<li class="empty-chart">新增旅遊開銷後會顯示分類占比</li>'}</ul>
+            <div class="chart-category-popover" id="travel-chart-category-popover" role="dialog" aria-label="旅遊分類開銷細項" hidden></div>
+          </div>
+        </div>
+      </section>
+
       <section class="summary-panel travel-summary" aria-label="旅程帳務摘要">
         <div><span>旅遊總扣打</span><strong>${travelMoney(summary.budget, code)}</strong><small>${convertedBudget}</small></div>
-        <div><span>現金開銷</span><strong>${travelMoney(summary.cash, code)}</strong></div>
-        <div><span>信用卡開銷</span><strong>${travelMoney(summary.creditCard, code)}</strong></div>
+        <div class="summary-expense-trigger" data-travel-payment-method="cash" role="button" tabindex="0" aria-label="現金開銷 ${travelMoney(summary.cash, code)}，長按半秒查看清單" aria-expanded="false" aria-controls="travel-cash-popover"><span>現金開銷</span><strong>${travelMoney(summary.cash, code)}</strong></div>
+        <div class="summary-expense-trigger" data-travel-payment-method="credit_card" role="button" tabindex="0" aria-label="信用卡開銷 ${travelMoney(summary.creditCard, code)}，長按半秒查看清單" aria-expanded="false" aria-controls="travel-credit-card-popover"><span>信用卡開銷</span><strong>${travelMoney(summary.creditCard, code)}</strong></div>
         <div><span>總開銷</span><strong>${travelMoney(summary.spent, code)}</strong><small>${convertedSpent}</small></div>
+        <div class="chart-category-popover summary-expense-popover" id="travel-cash-popover" role="dialog" aria-label="旅程現金開銷清單" hidden></div>
+        <div class="chart-category-popover summary-expense-popover" id="travel-credit-card-popover" role="dialog" aria-label="旅程信用卡開銷清單" hidden></div>
       </section>
 
       <section class="travel-balance${remainingTone}" aria-label="旅程剩餘扣打">
@@ -443,6 +504,131 @@ export async function renderTravelTrip({
   app.querySelectorAll('.travel-home dialog').forEach((dialog) => {
     dialog.addEventListener('close', () => onModalChange(false));
     dialog.querySelector('[data-close-dialog]').addEventListener('click', () => dialog.close());
+  });
+  const chartPopover = app.querySelector('#travel-chart-category-popover');
+  const categoryTriggers = [...app.querySelectorAll('[data-travel-category]')];
+  const paymentPopovers = [
+    {
+      trigger: app.querySelector('[data-travel-payment-method="cash"]'),
+      popover: app.querySelector('#travel-cash-popover'),
+      label: '現金開銷',
+      total: summary.cash,
+      items: cashItems,
+    },
+    {
+      trigger: app.querySelector('[data-travel-payment-method="credit_card"]'),
+      popover: app.querySelector('#travel-credit-card-popover'),
+      label: '信用卡開銷',
+      total: summary.creditCard,
+      items: creditCardItems,
+    },
+  ];
+  const closePopover = (trigger, popover) => {
+    if (!popover) return;
+    popover.hidden = true;
+    popover.innerHTML = '';
+    trigger?.setAttribute('aria-expanded', 'false');
+  };
+  const closeAllTravelPopovers = () => {
+    closePopover(null, chartPopover);
+    categoryTriggers.forEach((item) => item.setAttribute('aria-expanded', 'false'));
+    paymentPopovers.forEach(({ trigger, popover }) => closePopover(trigger, popover));
+  };
+  const openCategoryPopover = (trigger) => {
+    const category = categoryBreakdown.find(({ id }) => id === trigger.dataset.travelCategory);
+    if (!category || !chartPopover) return;
+    closeAllTravelPopovers();
+    const categoryEntries = entries
+      .filter((entry) => entry.category_name === category.name)
+      .sort((left, right) => String(right.occurred_at_local).localeCompare(String(left.occurred_at_local)));
+    chartPopover.innerHTML = `
+      <div class="chart-category-popover-heading">
+        <strong>${escapeHtml(category.name)} <span>${Math.round((category.amount / chartExpenseTotal) * 100)}%</span></strong>
+        <b>${travelMoney(category.amount, code)}</b>
+      </div>
+      <ul>${categoryEntries.map((entry) => `
+        <li><span>${escapeHtml(entry.item_name)}${entry.is_reimbursement ? '（收回款）' : ''}</span>
+          <b>${entry.is_reimbursement ? '−' : ''}${travelMoney(entry.amount, code)}</b></li>`).join('')
+        || '<li class="chart-category-popover-empty">尚無細項</li>'}</ul>`;
+    chartPopover.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+  };
+  const openPaymentPopover = ({ trigger, popover, label, total, items }) => {
+    if (!trigger || !popover) return;
+    closeAllTravelPopovers();
+    popover.innerHTML = `
+      <div class="chart-category-popover-heading summary-expense-popover-heading">
+        <strong>${label} <span>${items.length} 筆</span></strong>
+        <b>${travelMoney(total, code)}</b>
+      </div>
+      <ul>${items.map((item) => `
+        <li><span>${escapeHtml(item.name)}${item.date ? `・${item.date.slice(5).replace('-', '/')} ${item.time}` : ''}</span>
+          <b>${item.amount < 0 ? '−' : ''}${travelMoney(Math.abs(item.amount), code)}</b></li>`).join('')
+        || `<li class="chart-category-popover-empty">尚無${label}</li>`}</ul>`;
+    popover.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+  };
+  const bindTravelLongPress = (trigger, open, delay) => {
+    let timer = null;
+    let didLongPress = false;
+    let start = null;
+    const cancel = () => {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = null;
+      start = null;
+    };
+    trigger.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      cancel();
+      didLongPress = false;
+      start = { x: event.clientX, y: event.clientY };
+      timer = window.setTimeout(() => {
+        timer = null;
+        didLongPress = true;
+        open();
+      }, delay);
+    });
+    trigger.addEventListener('pointermove', (event) => {
+      if (start && (Math.abs(event.clientX - start.x) > 10
+        || Math.abs(event.clientY - start.y) > 10)) cancel();
+    });
+    trigger.addEventListener('pointerup', cancel);
+    trigger.addEventListener('pointercancel', cancel);
+    trigger.addEventListener('pointerleave', cancel);
+    trigger.addEventListener('contextmenu', (event) => event.preventDefault());
+    trigger.addEventListener('click', (event) => {
+      if (didLongPress) {
+        didLongPress = false;
+        event.preventDefault();
+        event.stopPropagation();
+      } else if (window.innerWidth >= 900) {
+        open();
+      }
+    });
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      event.stopPropagation();
+      open();
+    });
+  };
+  categoryTriggers.forEach((trigger) => bindTravelLongPress(
+    trigger, () => openCategoryPopover(trigger), 1000,
+  ));
+  paymentPopovers.forEach((config) => bindTravelLongPress(
+    config.trigger, () => openPaymentPopover(config), 500,
+  ));
+  chartPopover?.addEventListener('click', (event) => event.stopPropagation());
+  paymentPopovers.forEach(({ popover }) => popover?.addEventListener('click', (event) => event.stopPropagation()));
+  app.addEventListener('click', (event) => {
+    const openPopovers = [chartPopover, ...paymentPopovers.map(({ popover }) => popover)]
+      .filter((popover) => popover && !popover.hidden);
+    if (openPopovers.some((popover) => popover.contains(event.target))) return;
+    const trigger = event.target.closest('[data-travel-category], [data-travel-payment-method]');
+    if (!trigger && openPopovers.length) closeAllTravelPopovers();
+  });
+  app.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeAllTravelPopovers();
   });
   app.querySelector('#travel-exit-button').addEventListener('click', () => void onExit());
   app.querySelector('#travel-manager-button').addEventListener('click', () =>
