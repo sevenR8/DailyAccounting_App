@@ -328,21 +328,44 @@ export async function renderTravelTrip({
   const defaultDateTime = defaultDay === today ? dateTimeLocal() : `${defaultDay}T12:00`;
   const userName = String(user.email || '我');
   const historyByDay = new Map();
-  entries.forEach((entry) => {
+  [...entries]
+    .sort((left, right) => String(right.occurred_at_local).localeCompare(String(left.occurred_at_local)))
+    .forEach((entry) => {
     const date = expenseDate(entry);
     if (!historyByDay.has(date)) historyByDay.set(date, []);
     historyByDay.get(date).push(entry);
   });
   const history = [...historyByDay].map(([date, dayEntries]) => {
-    const dayTotal = dayEntries.reduce((total, entry) =>
-      total + (entry.is_reimbursement ? -1 : 1) * Number(entry.amount || 0), 0);
-    return `<details class="travel-day-group" open>
-      <summary><strong>${date.replaceAll('-', '/')}</strong><span>${dayEntries.length} 筆・${travelMoney(dayTotal, code)}</span></summary>
-      ${dayEntries.map((entry) => `<button type="button" class="travel-entry" data-edit-travel-entry="${escapeHtml(entry.id)}">
-        <time>${expenseTime(entry)}</time>
-        <span><strong>${escapeHtml(entry.item_name)}</strong><small>${escapeHtml(entry.category_name)}・${entry.payment_method === 'cash' ? '現金' : '信用卡'}${entry.is_reimbursement ? '・收回款' : ''}</small></span>
-        <b>${travelEntryMoney(entry, code)}</b>
-      </button>`).join('')}
+    const signedAmount = (entry) => (entry.is_reimbursement ? -1 : 1) * Number(entry.amount || 0);
+    const dayTotal = dayEntries.reduce((total, entry) => total + signedAmount(entry), 0);
+    const cashTotal = dayEntries.filter((entry) => entry.payment_method === 'cash')
+      .reduce((total, entry) => total + signedAmount(entry), 0);
+    const creditCardTotal = dayEntries.filter((entry) => entry.payment_method === 'credit_card')
+      .reduce((total, entry) => total + signedAmount(entry), 0);
+    const weekday = new Intl.DateTimeFormat('zh-TW', {
+      timeZone: 'Asia/Taipei', weekday: 'short',
+    }).format(new Date(`${date}T12:00:00+08:00`));
+    return `<details class="day-expense-group travel-day-group">
+      <summary class="day-expense-summary">
+        <span class="day-summary-date">
+          <time datetime="${escapeHtml(date)}">${escapeHtml(date.replaceAll('-', '/'))}</time>
+          <small>${escapeHtml(weekday)}・${dayEntries.length} 筆</small>
+        </span>
+        <span class="day-payment-total day-total total-${dayTotal >= 1000 ? 'red' : dayTotal > 350 ? 'blue' : dayTotal > 150 ? 'green' : 'white'}"><small>總開銷</small><strong>${money(dayTotal, code)}</strong></span>
+        <span class="day-payment-total"><small>現金</small><strong>${money(cashTotal, code)}</strong></span>
+        <span class="day-payment-total"><small>信用卡</small><strong>${money(creditCardTotal, code)}</strong></span>
+        <span class="day-summary-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="day-expense-list">
+        ${dayEntries.map((entry) => `<div class="day-expense-row travel-day-expense-row">
+          <button type="button" class="day-expense-entry" data-edit-travel-entry="${escapeHtml(entry.id)}" aria-label="編輯旅遊開銷：${escapeHtml(entry.item_name)}">
+            <span class="entry-date"><time>${escapeHtml(expenseTime(entry))}</time></span>
+            <span class="entry-detail"><strong>${travelEntryMoney(entry, code)}・${escapeHtml(entry.item_name)}</strong>
+              <small>${escapeHtml(entry.category_name)}・${entry.payment_method === 'cash' ? '現金' : '信用卡'}${entry.is_reimbursement ? '・收回款' : ''}</small></span>
+          </button>
+          <button class="expense-entry-delete" type="button" data-delete-travel-entry="${escapeHtml(entry.id)}" aria-label="刪除旅遊開銷：${escapeHtml(entry.item_name)}" title="刪除這筆開銷"><span aria-hidden="true">🗑</span></button>
+        </div>`).join('')}
+      </div>
     </details>`;
   }).join('');
   const remainingTone = summary.remaining < 0 ? ' is-over-budget' : '';
@@ -777,6 +800,18 @@ export async function renderTravelTrip({
     editForm.elements.isReimbursement.checked = entry.is_reimbursement === true;
     editStatus.textContent = '';
     openDialog(editDialog);
+  }));
+  app.querySelectorAll('[data-delete-travel-entry]').forEach((button) => button.addEventListener('click', async () => {
+    const entry = entries.find((item) => item.id === button.dataset.deleteTravelEntry);
+    if (!entry || !window.confirm(`確定刪除「${entry.item_name}」這筆旅遊開銷？`)) return;
+    button.disabled = true;
+    try {
+      await adapter.deleteTravelExpense({ ledgerId: ledger.id, tripId, entryId: entry.id });
+      await rerender(trip, entries.filter((item) => item.id !== entry.id));
+    } catch (deleteError) {
+      button.disabled = false;
+      window.alert(deleteError.message);
+    }
   }));
   editForm.addEventListener('submit', async (event) => {
     event.preventDefault();

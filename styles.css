@@ -2162,26 +2162,39 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
 .travel-section-heading { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .travel-section-heading h2 { margin: 0; }
 .travel-section-heading small, .travel-empty { color: #68839a; }
-.travel-day-group { border-top: 1px solid #d0e0ed; }
-.travel-day-group summary { display: flex; justify-content: space-between; gap: 8px; padding: 12px 2px; cursor: pointer; }
-.travel-day-group summary span { color: #6a8599; font-size: 0.78rem; }
-.travel-entry {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  border: 0;
-  border-top: 1px solid #e1eaf1;
-  padding: 13px 2px;
-  background: transparent;
-  color: #234660;
-  text-align: left;
+.travel-home .day-expense-group {
+  overflow: hidden;
+  min-height: 58px;
+  border: 1px solid #cfdeea;
+  border-radius: 14px;
+  background: #eaf3fa;
 }
-.travel-entry time, .travel-entry small { color: #718b9c; font-size: 0.75rem; }
-.travel-entry span { display: grid; gap: 3px; min-width: 0; }
-.travel-entry strong { overflow-wrap: anywhere; }
-.travel-entry b { white-space: nowrap; font-size: 0.9rem; }
+.travel-home .day-expense-summary {
+  grid-template-columns: minmax(82px, 1.25fr) repeat(3, minmax(48px, 0.72fr)) 14px;
+  color: #234660;
+}
+.travel-home .day-summary-date small,
+.travel-home .day-payment-total small,
+.travel-home .day-summary-chevron { color: #6a8599; }
+.travel-home .day-total.total-white small,
+.travel-home .day-total.total-white strong { color: #234660; }
+.travel-home .day-total.total-green small,
+.travel-home .day-total.total-green strong { color: #33804d; }
+.travel-home .day-total.total-blue small,
+.travel-home .day-total.total-blue strong { color: #3478c8; }
+.travel-home .day-total.total-red small,
+.travel-home .day-total.total-red strong { color: #bd3e35; }
+.travel-home .day-expense-group[open] .day-expense-summary,
+.travel-home .day-expense-row,
+.travel-home .day-expense-entry .entry-date,
+.travel-home .expense-entry-delete { border-color: #cfdeea; }
+.travel-home .day-expense-entry { color: #234660; }
+.travel-home .day-expense-entry:hover,
+.travel-home .day-expense-entry:focus-visible { background: #dcebf6; }
+.travel-home .entry-date { border-color: #cfdeea; }
+.travel-home .entry-date small,
+.travel-home .entry-detail small { color: #718b9c; }
+.travel-home .day-expense-row { grid-template-columns: minmax(0, 1fr) 42px; }
 .travel-balance {
   display: grid;
   gap: 9px;
@@ -2260,7 +2273,6 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   .travel-form-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .travel-date-control { padding-inline: 12px; }
   .travel-plan-form .travel-date-control input[type="date"] { font-size: 0.82rem; }
-  .travel-entry { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px; }
 }
 @media (prefers-color-scheme: dark) {
   html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { background: #0c1824; }
@@ -2324,9 +2336,22 @@ html.is-travel-mode, html.is-travel-mode body, html.is-travel-mode #app { backgr
   .travel-intro,
   .travel-section-heading small,
   .travel-empty { color: #a8c4d6; }
-  .travel-day-group, .travel-entry { border-color: #355367; }
-  .travel-day-group summary span, .travel-entry time, .travel-entry small { color: #9bb7ca; }
-  .travel-entry { color: #e8f2f9; }
+  .travel-home .day-expense-group { border-color: #355367; background: #102231; }
+  .travel-home .day-expense-summary,
+  .travel-home .day-expense-entry { color: #e8f2f9; }
+  .travel-home .day-summary-date small,
+  .travel-home .day-payment-total small,
+  .travel-home .day-summary-chevron,
+  .travel-home .entry-date small,
+  .travel-home .entry-detail small { color: #9bb7ca; }
+  .travel-home .day-expense-group[open] .day-expense-summary,
+  .travel-home .day-expense-row,
+  .travel-home .day-expense-entry .entry-date,
+  .travel-home .expense-entry-delete { border-color: #355367; }
+  .travel-home .day-expense-entry:hover,
+  .travel-home .day-expense-entry:focus-visible { background: #1b3a50; }
+  .travel-home .day-total.total-white small,
+  .travel-home .day-total.total-white strong { color: #e8f2f9; }
   .travel-bank-comparison { color: #d0e6f4; }
   .travel-header-button, .travel-settings-entry button,
   .travel-trip-list button { border-color: #426e8a; background: #21435e; color: #d4ecfa; }
